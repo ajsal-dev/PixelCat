@@ -18,8 +18,9 @@ const Game = () => {
   const [showSettings, setShowSettings] = useState(false);
   
   const [promptWord, setPromptWord] = useState('Loading Prompt...');
+  const [customColor, setCustomColor] = useState('#800080');
 
-  const colors = ['#000000', '#ffffff', '#ff3333', '#33ff33', '#3333ff', '#ffcc00', '#66ccff', '#ff66ff'];
+  const colors = ['#ff3333', '#33ff33', '#3333ff', '#ffcc00', '#66ccff', '#ff66ff'];
   
   const CELL_SIZE = 20;
 
@@ -103,16 +104,24 @@ const Game = () => {
     }
   }, []);
 
+  const getEventPosition = (e) => {
+    if (e.touches && e.touches.length > 0) {
+      return { clientX: e.touches[0].clientX, clientY: e.touches[0].clientY };
+    }
+    return { clientX: e.clientX, clientY: e.clientY };
+  };
+
   const fillPixel = (e) => {
     const canvas = canvasRef.current;
     const rect = canvas.getBoundingClientRect();
+    const pos = getEventPosition(e);
     
     // Calculate exact click position relative to canvas
     const scaleX = canvas.width / rect.width;
     const scaleY = canvas.height / rect.height;
     
-    const x = (e.clientX - rect.left) * scaleX;
-    const y = (e.clientY - rect.top) * scaleY;
+    const x = (pos.clientX - rect.left) * scaleX;
+    const y = (pos.clientY - rect.top) * scaleY;
     
     const gridX = Math.floor(x / CELL_SIZE) * CELL_SIZE;
     const gridY = Math.floor(y / CELL_SIZE) * CELL_SIZE;
@@ -149,7 +158,7 @@ const Game = () => {
   };
 
   return (
-    <div className="bg-game non-selectable" style={{ height: '100vh', width: '100vw', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+    <div className="bg-game non-selectable" style={{ height: '100vh', width: '100vw', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
       
       <button 
         className="pixel-button"
@@ -172,10 +181,14 @@ const Game = () => {
           onMouseMove={draw}
           onMouseUp={stopDrawing}
           onMouseLeave={stopDrawing}
+          onTouchStart={(e) => { e.preventDefault(); startDrawing(e); }}
+          onTouchMove={(e) => { e.preventDefault(); draw(e); }}
+          onTouchEnd={(e) => { e.preventDefault(); stopDrawing(); }}
+          onTouchCancel={(e) => { e.preventDefault(); stopDrawing(); }}
         />
         <div className="tools-panel">
           <button 
-             className={`tool-icon-btn ${color !== '#ffffff' ? 'active' : ''}`}
+             className={`tool-icon-btn ${color === '#000000' ? 'active' : ''}`}
              onClick={() => setColor('#000000')}
              style={{ backgroundImage: 'url(/assets/pencil.png)', backgroundColor: '#ddd', border: '2px solid #000' }}
              title="Pencil"
@@ -197,13 +210,25 @@ const Game = () => {
             />
           ))}
           
-          <input 
-            type="color" 
-            className="custom-color-input" 
-            value={color === '#ffffff' ? '#000000' : color} 
-            onChange={(e) => setColor(e.target.value)} 
-            title="Custom Color"
-          />
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '5px', marginTop: '10px' }}>
+            <div className="vibgyor-circle" title="Custom Color">
+               <input 
+                 type="color" 
+                 value={customColor} 
+                 onChange={(e) => {
+                    setCustomColor(e.target.value);
+                    setColor(e.target.value);
+                 }} 
+                 style={{ opacity: 0, position: 'absolute', width: '100%', height: '100%', cursor: 'pointer', left: 0, top: 0 }}
+               />
+            </div>
+            <button 
+               className={`color-btn ${color === customColor ? 'active' : ''}`}
+               style={{ backgroundColor: customColor, borderRadius: '4px', width: '20px', height: '20px' }}
+               onClick={() => setColor(customColor)}
+               title="Selected Custom Color"
+            />
+          </div>
         </div>
       </div>
 
