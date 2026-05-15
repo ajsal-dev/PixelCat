@@ -192,8 +192,21 @@ body {
 /* Leaderboard */
 .leaderboard-list {
   list-style: none;
-  max-height: 300px;
+  max-height: 60vh;
   overflow-y: auto;
+  padding-right: 10px;
+}
+
+.leaderboard-list::-webkit-scrollbar {
+  width: 8px;
+}
+.leaderboard-list::-webkit-scrollbar-track {
+  background: #2a2a35; 
+  border: 2px solid #000;
+}
+.leaderboard-list::-webkit-scrollbar-thumb {
+  background: #ffcc00; 
+  border: 2px solid #000;
 }
 
 .leaderboard-item {
@@ -376,7 +389,10 @@ body {
   display: flex;
   flex-direction: row;
   align-items: flex-start;
+  justify-content: center;
   gap: 20px;
+  width: 100%;
+  max-width: 1000px;
 }
 
 .drawing-canvas {
@@ -385,7 +401,9 @@ body {
   cursor: crosshair;
   image-rendering: pixelated;
   width: 800px;
+  max-width: 100%;
   height: 500px;
+  touch-action: none;
 }
 
 .tools-panel {
@@ -428,13 +446,37 @@ body {
   filter: drop-shadow(2px 2px 0px #ff3333);
 }
 
-.custom-color-input {
-  width: 30px;
-  height: 30px;
-  border: 2px solid #000;
-  border-radius: 4px;
+.vibgyor-circle {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: conic-gradient(red, orange, yellow, green, blue, indigo, violet, red);
   cursor: pointer;
-  padding: 0;
+  position: relative;
+  overflow: hidden;
+}
+
+@media (max-width: 768px) {
+  .canvas-container {
+    flex-direction: column;
+    align-items: center;
+    padding: 0 10px;
+  }
+  .drawing-canvas {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 8/5;
+  }
+  .tools-panel {
+    flex-direction: row;
+    width: 100%;
+    overflow-x: auto;
+    padding: 10px;
+  }
+  .color-btn, .vibgyor-circle, .tool-icon-btn {
+    flex-shrink: 0;
+  }
 }
 
 .timer {
