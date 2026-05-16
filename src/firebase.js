@@ -1,6 +1,6 @@
 import { initializeApp } from "firebase/app";
 import { getDatabase } from "firebase/database";
-import { getFirestore } from "firebase/firestore";
+import { initializeFirestore } from "firebase/firestore";
 
 // Your web app's Firebase configuration
 // PLEASE UPDATE THIS WITH YOUR ACTUAL FIREBASE CONFIG
@@ -21,7 +21,10 @@ let firestore = null;
 try {
   app = initializeApp(firebaseConfig);
   db = getDatabase(app);
-  firestore = getFirestore(app);
+  // Force Long Polling to prevent Discord Activity from blocking WebChannels
+  firestore = initializeFirestore(app, {
+    experimentalForceLongPolling: true
+  });
 } catch (error) {
   console.error("Firebase initialization error:", error);
 }
