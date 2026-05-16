@@ -7,7 +7,7 @@ import { ref, onValue, set, remove, onDisconnect, get } from 'firebase/database'
 const Room = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { user, playClickSound } = useGame();
+  const { user, playClickSound, getServerTime } = useGame();
   
   const [players, setPlayers] = useState([]);
   const [timeLeft, setTimeLeft] = useState(60);
@@ -69,18 +69,18 @@ const Room = () => {
        const startTimeRef = ref(db, `rooms/${id}/startTime`);
        get(startTimeRef).then(snap => {
           if (!snap.exists()) {
-             set(startTimeRef, Date.now());
+             set(startTimeRef, getServerTime());
           }
        });
     }
-  }, [players, id, user.id]);
+  }, [players, id, user.id, getServerTime]);
 
   const startGameAsHost = () => {
      const prompts = ['A Pixel Cat', 'A Magic Wand', 'Space Station', 'A Cute Dog', 'Cyberpunk City', 'A Treasure Chest', 'A Sleeping Dragon', 'A Flying Car', 'Pixel Heart'];
      const selectedPrompt = prompts[Math.floor(Math.random() * prompts.length)];
      set(ref(db, `rooms/${id}/prompt`), selectedPrompt);
      set(ref(db, `rooms/${id}/status`), 'started');
-     set(ref(db, `rooms/${id}/gameStartTime`), Date.now());
+     set(ref(db, `rooms/${id}/gameStartTime`), getServerTime());
   };
 
   useEffect(() => {
@@ -95,7 +95,7 @@ const Room = () => {
       get(ref(db, `rooms/${id}/startTime`)).then(snapshot => {
          if (snapshot.exists()) {
             const start = snapshot.val();
-            const elapsed = Math.floor((Date.now() - start) / 1000);
+            const elapsed = Math.floor((getServerTime() - start) / 1000);
             const remaining = 60 - elapsed;
             
             if (remaining <= 0) {
@@ -109,6 +109,8 @@ const Room = () => {
                  }
                }
                setTimeLeft(0);
+            } else if (remaining > 60) {
+               setTimeLeft(60);
             } else {
                setTimeLeft(remaining);
             }
@@ -117,7 +119,7 @@ const Room = () => {
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [players, navigate, id, user.id]);
+  }, [players, navigate, id, user.id, getServerTime]);
 
   return (
     <div className="bg-game non-selectable" style={{ height: '100vh', width: '100vw', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
