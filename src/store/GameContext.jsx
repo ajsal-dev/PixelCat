@@ -140,9 +140,9 @@ export const GameProvider = ({ children }) => {
     const oauthUrl = `https://discord.com/api/oauth2/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=token&scope=identify&state=${loginSessionId}`;
     
     // If we are in the Discord SDK (Activity), window.location.href won't work properly
-    // We must open in an external browser, then listen for the session to complete
+    // We must use Discord's native command to open external links, as window.open is blocked
     if (discordSdk && discordSdk.channelId) {
-       window.open(oauthUrl, '_blank');
+       discordSdk.commands.openExternalLink({ url: oauthUrl });
     } else {
        window.location.href = oauthUrl;
     }
@@ -188,6 +188,7 @@ export const GameProvider = ({ children }) => {
         if (!discordSdk) return;
         try {
           await discordSdk.ready();
+          document.body.classList.add('discord-activity');
           // We are in Discord! Wait for the external browser login to complete
           const sessionRef = dbRef(db, `auth_sessions/${loginSessionId}`);
           onValue(sessionRef, (snapshot) => {
