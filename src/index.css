@@ -19,17 +19,21 @@ body {
   font-family: 'VT323', monospace;
   background-color: var(--bg-dark);
   color: var(--text-light);
-  overflow: hidden; /* Prevent scrolling for games */
+  overflow: hidden;
+  /* Prevent scrolling for games */
   -webkit-font-smoothing: none;
 }
 
 .non-selectable {
   user-select: none;
   -webkit-user-drag: none;
-  pointer-events: auto; /* Images inside buttons should still bubble clicks */
+  pointer-events: auto;
+  /* Images inside buttons should still bubble clicks */
 }
+
 .non-selectable-img {
-  pointer-events: none; /* purely decorative */
+  pointer-events: none;
+  /* purely decorative */
 }
 
 .app-container {
@@ -38,6 +42,8 @@ body {
   position: relative;
   display: flex;
   flex-direction: column;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
 /* Background classes */
@@ -45,14 +51,18 @@ body {
   background-image: url('/assets/lobbypage.gif');
   background-size: cover;
   background-position: center;
+  background-attachment: fixed;
   background-repeat: no-repeat;
+  min-height: 100vh;
 }
 
 .bg-game {
   background-image: url('/assets/Gamepage.jpg');
   background-size: cover;
   background-position: center;
+  background-attachment: fixed;
   background-repeat: no-repeat;
+  min-height: 100vh;
 }
 
 /* Pixel Button Styles from user */
@@ -98,14 +108,10 @@ body {
 
 @keyframes pixel-glow {
   0% {
-    text-shadow:
-      0 0 2px #ffffff,
-      0 0 4px #ff9999;
+    filter: brightness(1);
   }
   100% {
-    text-shadow:
-      0 0 4px #ffffff,
-      0 0 8px #ffcccc;
+    filter: brightness(1.2);
   }
 }
 
@@ -131,6 +137,7 @@ body {
   0% {
     border-color: #000000;
   }
+
   100% {
     border-color: #333333;
   }
@@ -138,27 +145,27 @@ body {
 
 /* Modals */
 .modal-overlay {
-  position: absolute;
+  position: fixed;
   top: 0;
   left: 0;
-  right: 0;
-  bottom: 0;
+  width: 100vw;
+  height: 100vh;
   background: rgba(0, 0, 0, 0.7);
   display: flex;
-  justify-content: center;
   align-items: center;
-  z-index: 100;
+  justify-content: center;
+  z-index: 1000;
 }
 
 .pixel-modal {
   background-color: #2a2a35;
-  border: 4px solid #000;
-  border-radius: 12px;
-  padding: 20px;
-  box-shadow: 8px 8px 0px #000;
-  min-width: 300px;
-  max-width: 500px;
-  width: 90%;
+  border: 4px solid #000000;
+  border-radius: 8px;
+  padding: 30px;
+  width: 400px;
+  max-width: 90vw;
+  box-shadow: 8px 8px 0px #000000;
+  color: #ffffff;
 }
 
 .pixel-modal-header {
@@ -185,6 +192,7 @@ body {
   font-family: 'VT323', monospace;
   text-shadow: 2px 2px 0px #000;
 }
+
 .close-button:hover {
   color: #ff6666;
 }
@@ -200,12 +208,14 @@ body {
 .leaderboard-list::-webkit-scrollbar {
   width: 8px;
 }
+
 .leaderboard-list::-webkit-scrollbar-track {
-  background: #2a2a35; 
+  background: #2a2a35;
   border: 2px solid #000;
 }
+
 .leaderboard-list::-webkit-scrollbar-thumb {
-  background: #ffcc00; 
+  background: #ffcc00;
   border: 2px solid #000;
 }
 
@@ -216,6 +226,7 @@ body {
   border-bottom: 2px dashed #555;
   font-size: 24px;
 }
+
 .leaderboard-item:last-child {
   border-bottom: none;
 }
@@ -224,11 +235,13 @@ body {
 .settings-group {
   margin-bottom: 20px;
 }
+
 .settings-group label {
   display: block;
   font-size: 24px;
   margin-bottom: 10px;
 }
+
 .settings-group input[type="range"] {
   width: 100%;
   accent-color: #ff3333;
@@ -246,6 +259,7 @@ body {
   margin-bottom: 20px;
   text-align: center;
 }
+
 .pixel-input:focus {
   outline: none;
   border-color: #ffcc00;
@@ -269,9 +283,17 @@ body {
 }
 
 @keyframes float {
-  0% { transform: translateY(0px); }
-  50% { transform: translateY(-10px); }
-  100% { transform: translateY(0px); }
+  0% {
+    transform: translateY(0px);
+  }
+
+  50% {
+    transform: translateY(-10px);
+  }
+
+  100% {
+    transform: translateY(0px);
+  }
 }
 
 .lobby-buttons {
@@ -299,10 +321,12 @@ body {
   display: flex;
   flex-direction: column;
 }
+
 .user-name {
   font-size: 24px;
   color: #fff;
 }
+
 .user-stars {
   font-size: 20px;
   color: #ffcc00;
@@ -319,9 +343,11 @@ body {
   cursor: pointer;
   transition: transform 0.2s;
 }
+
 .icon-button:hover {
   transform: scale(1.1);
 }
+
 .icon-button img {
   width: 50px;
   height: 50px;
@@ -341,12 +367,14 @@ body {
   border: 4px solid #000;
   margin: 40px;
 }
+
 .room-title {
   font-size: 48px;
   color: #ffcc00;
   text-shadow: 4px 4px 0px #000;
   margin-bottom: 20px;
 }
+
 .players-list {
   display: flex;
   flex-wrap: wrap;
@@ -354,6 +382,7 @@ body {
   justify-content: center;
   margin-bottom: 30px;
 }
+
 .player-card {
   background: #333;
   border: 2px solid #000;
@@ -364,24 +393,35 @@ body {
   gap: 10px;
   box-shadow: 2px 2px 0px #000;
 }
+
 .player-avatar {
   width: 40px;
   height: 40px;
   border-radius: 50%;
   border: 2px solid #fff;
 }
+
 .player-name {
   font-size: 20px;
 }
+
 .waiting-text {
   font-size: 28px;
   animation: pulse 1.5s infinite;
 }
 
 @keyframes pulse {
-  0% { opacity: 0.5; }
-  50% { opacity: 1; }
-  100% { opacity: 0.5; }
+  0% {
+    opacity: 0.5;
+  }
+
+  50% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0.5;
+  }
 }
 
 /* Game Canvas */
@@ -411,7 +451,7 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 15px;
-  background-color: rgba(0,0,0,0.5);
+  background-color: rgba(0, 0, 0, 0.5);
   padding: 10px;
   border-radius: 8px;
   border: 2px solid #333;
@@ -425,10 +465,12 @@ body {
   cursor: pointer;
   display: inline-block;
 }
+
 .color-btn.active {
   transform: scale(1.2);
   border: 2px dashed #000;
 }
+
 .tool-icon-btn {
   width: 40px;
   height: 40px;
@@ -438,9 +480,11 @@ body {
   cursor: pointer;
   transition: transform 0.1s;
 }
+
 .tool-icon-btn:hover {
   transform: scale(1.1);
 }
+
 .tool-icon-btn.active {
   transform: scale(1.2);
   filter: drop-shadow(2px 2px 0px #ff3333);
@@ -463,18 +507,23 @@ body {
     align-items: center;
     padding: 0 10px;
   }
+
   .drawing-canvas {
     width: 100%;
     height: auto;
     aspect-ratio: 8/5;
   }
+
   .tools-panel {
     flex-direction: row;
     width: 100%;
     overflow-x: auto;
     padding: 10px;
   }
-  .color-btn, .vibgyor-circle, .tool-icon-btn {
+
+  .color-btn,
+  .vibgyor-circle,
+  .tool-icon-btn {
     flex-shrink: 0;
   }
 }
@@ -504,6 +553,7 @@ body {
   justify-content: center;
   height: 100%;
 }
+
 .review-image {
   max-width: 600px;
   max-height: 400px;
@@ -512,10 +562,12 @@ body {
   margin-bottom: 20px;
   background: #fff;
 }
+
 .star-rating {
   display: flex;
   gap: 10px;
 }
+
 .star-btn {
   background: none;
   border: none;
@@ -524,7 +576,9 @@ body {
   cursor: pointer;
   transition: transform 0.1s;
 }
-.star-btn:hover, .star-btn.active {
+
+.star-btn:hover,
+.star-btn.active {
   color: #ffcc00;
   transform: scale(1.1);
   text-shadow: 2px 2px 0px #000;
