@@ -15,14 +15,33 @@ try {
 
 export const GameProvider = ({ children }) => {
   const [user, setUser] = useState(() => {
-    const saved = localStorage.getItem('pixelCatUser');
-    return saved ? JSON.parse(saved) : { name: 'PixelUser', stars: 0, id: '1', avatar: null };
+    try {
+      const saved = localStorage.getItem('pixelCatUser');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        // Clear old mock users automatically
+        if (parsed.id === '123' || (typeof parsed.id === 'string' && parsed.id.startsWith('user_'))) {
+          localStorage.removeItem('pixelCatUser');
+          return { name: 'PixelUser', stars: 0, id: '1', avatar: null };
+        }
+        return parsed;
+      }
+    } catch (e) { }
+    return { name: 'PixelUser', stars: 0, id: '1', avatar: null };
   });
   const [soundVolume, setSoundVolume] = useState(0.5);
   const [musicVolume, setMusicVolume] = useState(0.3);
   const [room, setRoom] = useState(null);
   const [discordAuthorized, setDiscordAuthorized] = useState(() => {
-    return !!localStorage.getItem('pixelCatUser');
+    const saved = localStorage.getItem('pixelCatUser');
+    if (saved) {
+       try {
+         const parsed = JSON.parse(saved);
+         if (parsed.id === '123' || (typeof parsed.id === 'string' && parsed.id.startsWith('user_'))) return false;
+         return true;
+       } catch(e) { return false; }
+    }
+    return false;
   });
   const [globalError, setGlobalError] = useState('');
   const [serverTimeOffset, setServerTimeOffset] = useState(0);
