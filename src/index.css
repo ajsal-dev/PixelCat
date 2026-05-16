@@ -275,6 +275,21 @@ body {
   gap: 20px;
 }
 
+/* Discord Activity Specific Styles */
+body.discord-activity .app-container {
+  height: auto;
+  min-height: 100vh;
+  overflow-y: auto;
+}
+
+body.discord-activity .lobby-content {
+  height: auto;
+  min-height: 100vh;
+  padding-top: 50px;
+  padding-bottom: 100px;
+  justify-content: flex-start;
+}
+
 .logo-img {
   max-width: 400px;
   filter: drop-shadow(4px 4px 0px #000);
