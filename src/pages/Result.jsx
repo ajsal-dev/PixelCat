@@ -137,7 +137,7 @@ const Result = () => {
         <div style={{ display: 'flex', gap: '20px', justifyContent: 'center' }}>
           <button className="pixel-button" onClick={handleLeave}>Back to Lobby</button>
           {!isPrivate && (
-            <button className="pixel-button" onClick={handlePlayAgain} style={{ backgroundColor: '#33cc33' }}>
+            <button className="pixel-button" onClick={handlePlayAgain} style={{ backgroundColor: '#ff3333' }}>
               Play Again
             </button>
           )}
