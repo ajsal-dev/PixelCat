@@ -76,9 +76,33 @@ const Room = () => {
   }, [players, id, user.id, getServerTime]);
 
   const startGameAsHost = () => {
-     const prompts = ['A Pixel Cat', 'A Magic Wand', 'Space Station', 'A Cute Dog', 'Cyberpunk City', 'A Treasure Chest', 'A Sleeping Dragon', 'A Flying Car', 'Pixel Heart'];
+     const prompts = [
+       { text: 'Cat', time: 60 },
+       { text: 'Hut', time: 60 },
+       { text: 'Space Station', time: 60 },
+       { text: 'Cute Dog', time: 60 },
+       { text: 'Cyberpunk City', time: 120 },
+       { text: 'Treasure Chest', time: 60 },
+       { text: 'Beach Side', time: 120 },
+       { text: 'Sleeping Dragon', time: 120 },
+       { text: 'Flying Car', time: 60 },
+       { text: 'Pixel Heart', time: 60 },
+       { text: 'Mobile', time: 60 },
+       { text: 'Television', time: 60 },
+       { text: 'Forest', time: 120 },
+       { text: 'Island', time: 120 },
+       { text: 'Apple', time: 60 },
+       { text: 'waterfall', time: 120 },
+       { text: 'chicken leg piece', time: 60 },
+       { text: 'picnic site', time: 120 },
+       { text: 'Drone', time: 120 },
+       { text: 'Torch', time: 120 },
+       { text: 'Bulb', time: 60 },
+       { text: 'Burj khalifa', time: 60 }
+     ];
      const selectedPrompt = prompts[Math.floor(Math.random() * prompts.length)];
-     set(ref(db, `rooms/${id}/prompt`), selectedPrompt);
+     set(ref(db, `rooms/${id}/prompt`), selectedPrompt.text);
+     set(ref(db, `rooms/${id}/timeLimit`), selectedPrompt.time);
      set(ref(db, `rooms/${id}/status`), 'started');
      set(ref(db, `rooms/${id}/gameStartTime`), getServerTime());
   };
