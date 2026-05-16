@@ -38,26 +38,31 @@ const Lobby = () => {
   const handlePlay = async () => {
     playClickSound();
 
-    // Check for an available room
-    const roomsRef = ref(db, 'rooms');
-    const snapshot = await get(roomsRef);
-    if (snapshot.exists()) {
-      const rooms = snapshot.val();
-      for (const [roomId, roomData] of Object.entries(rooms)) {
-        if (roomData.status !== 'started' && (!roomData.settings || !roomData.settings.isPrivate)) {
-          const playersCount = roomData.players ? Object.keys(roomData.players).length : 0;
-          if (playersCount > 0 && playersCount < 10) {
-            navigate(`/room/${roomId}`);
-            return;
+    try {
+      // Check for an available room
+      const roomsRef = ref(db, 'rooms');
+      const snapshot = await get(roomsRef);
+      if (snapshot.exists()) {
+        const rooms = snapshot.val();
+        for (const [roomId, roomData] of Object.entries(rooms)) {
+          if (roomData.status !== 'started' && (!roomData.settings || !roomData.settings.isPrivate)) {
+            const playersCount = roomData.players ? Object.keys(roomData.players).length : 0;
+            if (playersCount > 0 && playersCount < 10) {
+              navigate(`/room/${roomId}`);
+              return;
+            }
           }
         }
       }
-    }
 
-    // No available room, create a public one
-    const roomId = Math.random().toString(36).substring(2, 8).toUpperCase();
-    await set(ref(db, `rooms/${roomId}/settings`), { isPrivate: false });
-    navigate(`/room/${roomId}`);
+      // No available room, create a public one
+      const roomId = Math.random().toString(36).substring(2, 8).toUpperCase();
+      await set(ref(db, `rooms/${roomId}/settings`), { isPrivate: false });
+      navigate(`/room/${roomId}`);
+    } catch (error) {
+      console.error("Firebase Play Error:", error);
+      alert("Network Error: Could not connect to the game servers. If you are in Discord, ensure URL Mapping is configured in the Developer Portal.");
+    }
   };
 
   const handleJoinOpen = () => {
