@@ -58,11 +58,15 @@ const Game = () => {
 
     const timer = setInterval(() => {
       import('firebase/database').then(({ get }) => {
-        get(ref(db, `rooms/${id}/gameStartTime`)).then(snapshot => {
-          if (snapshot.exists()) {
-            const start = snapshot.val();
+        Promise.all([
+          get(ref(db, `rooms/${id}/gameStartTime`)),
+          get(ref(db, `rooms/${id}/timeLimit`))
+        ]).then(([startSnap, limitSnap]) => {
+          if (startSnap.exists()) {
+            const start = startSnap.val();
+            const timeLimit = limitSnap.exists() ? limitSnap.val() : 60;
             const elapsed = Math.floor((getServerTime() - start) / 1000);
-            const remaining = 60 - elapsed;
+            const remaining = timeLimit - elapsed;
 
             if (remaining <= 0) {
               clearInterval(timer);
@@ -76,8 +80,8 @@ const Game = () => {
               }
               navigate(`/review/${id}`);
               setTimeLeft(0);
-            } else if (remaining > 60) {
-              setTimeLeft(60);
+            } else if (remaining > timeLimit) {
+              setTimeLeft(timeLimit);
             } else {
               setTimeLeft(remaining);
             }
