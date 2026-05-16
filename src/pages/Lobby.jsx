@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useGame } from '../store/GameContext';
 import LeaderboardModal from '../components/LeaderboardModal';
 import SettingsModal from '../components/SettingsModal';
@@ -10,12 +10,13 @@ import { ref, get, set } from 'firebase/database';
 
 const Lobby = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, playClickSound, startMusic, discordAuthorized, loginWithDiscordWeb, logout } = useGame();
   const [showLeaderboard, setShowLeaderboard] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showJoinModal, setShowJoinModal] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
-  
+
   const [joinPasswordRequired, setJoinPasswordRequired] = useState(false);
   const [joinErrorMsg, setJoinErrorMsg] = useState('');
   const [pendingJoinRoomId, setPendingJoinRoomId] = useState('');
@@ -26,25 +27,33 @@ const Lobby = () => {
     return () => document.removeEventListener('click', handleInteraction);
   }, [startMusic]);
 
+  useEffect(() => {
+    if (location.state?.autoPlay && discordAuthorized) {
+       // Clear the state so it doesn't run again on reload
+       navigate('/', { replace: true, state: {} });
+       handlePlay();
+    }
+  }, [location.state, discordAuthorized, navigate]);
+
   const handlePlay = async () => {
     playClickSound();
-    
+
     // Check for an available room
     const roomsRef = ref(db, 'rooms');
     const snapshot = await get(roomsRef);
     if (snapshot.exists()) {
-       const rooms = snapshot.val();
-       for (const [roomId, roomData] of Object.entries(rooms)) {
-          if (roomData.status !== 'started' && (!roomData.settings || !roomData.settings.isPrivate)) {
-             const playersCount = roomData.players ? Object.keys(roomData.players).length : 0;
-             if (playersCount > 0 && playersCount < 10) {
-                navigate(`/room/${roomId}`);
-                return;
-             }
+      const rooms = snapshot.val();
+      for (const [roomId, roomData] of Object.entries(rooms)) {
+        if (roomData.status !== 'started' && (!roomData.settings || !roomData.settings.isPrivate)) {
+          const playersCount = roomData.players ? Object.keys(roomData.players).length : 0;
+          if (playersCount > 0 && playersCount < 10) {
+            navigate(`/room/${roomId}`);
+            return;
           }
-       }
+        }
+      }
     }
-    
+
     // No available room, create a public one
     const roomId = Math.random().toString(36).substring(2, 8).toUpperCase();
     await set(ref(db, `rooms/${roomId}/settings`), { isPrivate: false });
@@ -61,33 +70,33 @@ const Lobby = () => {
 
   const handleJoinSubmit = async (roomId, password = '') => {
     playClickSound();
-    
+
     const targetRoom = pendingJoinRoomId || roomId;
     const roomRef = ref(db, `rooms/${targetRoom}`);
     const snapshot = await get(roomRef);
-    
+
     if (!snapshot.exists()) {
-       setJoinErrorMsg("Room not found! Please check the code.");
-       return;
+      setJoinErrorMsg("Room not found! Please check the code.");
+      return;
     }
-    
+
     const roomData = snapshot.val();
     const isPrivate = roomData.settings && roomData.settings.isPrivate;
-    
+
     if (isPrivate && !joinPasswordRequired) {
-       setPendingJoinRoomId(targetRoom);
-       setJoinPasswordRequired(true);
-       setJoinErrorMsg('');
-       return;
+      setPendingJoinRoomId(targetRoom);
+      setJoinPasswordRequired(true);
+      setJoinErrorMsg('');
+      return;
     }
-    
+
     if (isPrivate && joinPasswordRequired) {
-       if (roomData.settings.password !== password) {
-          setJoinErrorMsg("Incorrect Password!");
-          return;
-       }
+      if (roomData.settings.password !== password) {
+        setJoinErrorMsg("Incorrect Password!");
+        return;
+      }
     }
-    
+
     setShowJoinModal(false);
     navigate(`/room/${targetRoom}`);
   };
@@ -100,12 +109,12 @@ const Lobby = () => {
   const handleCreateSubmit = async ({ isPrivate, password }) => {
     playClickSound();
     const roomId = Math.random().toString(36).substring(2, 8).toUpperCase();
-    
+
     const roomData = { isPrivate };
     if (isPrivate) {
-       roomData.password = password;
+      roomData.password = password;
     }
-    
+
     await set(ref(db, `rooms/${roomId}/settings`), roomData);
     setShowCreateModal(false);
     navigate(`/room/${roomId}`);
@@ -116,7 +125,7 @@ const Lobby = () => {
       <div className="top-bar">
         <div className="user-info non-selectable">
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <img src={user.avatar} alt="avatar" className="player-avatar non-selectable-img" style={{width: '40px', height: '40px'}} />
+            <img src={user.avatar} alt="avatar" className="player-avatar non-selectable-img" style={{ width: '40px', height: '40px' }} />
             <span className="user-name">{user.name}</span>
           </div>
           <span className="user-stars">⭐ {user.stars} Stars</span>
@@ -155,18 +164,18 @@ const Lobby = () => {
       {showLeaderboard && <LeaderboardModal onClose={() => { playClickSound(); setShowLeaderboard(false); }} />}
       {showSettings && <SettingsModal onClose={() => { playClickSound(); setShowSettings(false); }} />}
       {showJoinModal && (
-         <JoinModal 
-            onClose={() => { playClickSound(); setShowJoinModal(false); }} 
-            onJoin={handleJoinSubmit} 
-            requiresPassword={joinPasswordRequired}
-            errorMsg={joinErrorMsg}
-         />
+        <JoinModal
+          onClose={() => { playClickSound(); setShowJoinModal(false); }}
+          onJoin={handleJoinSubmit}
+          requiresPassword={joinPasswordRequired}
+          errorMsg={joinErrorMsg}
+        />
       )}
       {showCreateModal && (
-         <CreateModal 
-            onClose={() => { playClickSound(); setShowCreateModal(false); }}
-            onCreate={handleCreateSubmit}
-         />
+        <CreateModal
+          onClose={() => { playClickSound(); setShowCreateModal(false); }}
+          onCreate={handleCreateSubmit}
+        />
       )}
     </div>
   );
