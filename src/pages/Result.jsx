@@ -11,8 +11,8 @@ const Result = () => {
   const { playClickSound, user, setUser } = useGame();
   
   const [results, setResults] = useState([]);
-
   const [loading, setLoading] = useState(true);
+  const [isPrivate, setIsPrivate] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -23,9 +23,14 @@ const Result = () => {
       try {
         const votesRef = ref(db, `rooms/${id}/votes`);
         const playersRef = ref(db, `rooms/${id}/players`);
+        const settingsRef = ref(db, `rooms/${id}/settings`);
         
-        const [votesSnap, playersSnap] = await Promise.all([get(votesRef), get(playersRef)]);
+        const [votesSnap, playersSnap, settingsSnap] = await Promise.all([get(votesRef), get(playersRef), get(settingsRef)]);
         
+        if (settingsSnap.exists() && isMounted) {
+           setIsPrivate(settingsSnap.val().isPrivate || false);
+        }
+
         let playersData = [];
         if (playersSnap.exists()) {
            playersData = Object.values(playersSnap.val());
@@ -78,7 +83,6 @@ const Result = () => {
           }
         }
         
-        // Remove automatic room deletion
       } catch (err) {
         console.error("Error fetching results", err);
         if (isMounted) setLoading(false);
@@ -92,13 +96,22 @@ const Result = () => {
 
   const handleLeave = () => {
      playClickSound();
-     // If host, remove entire room when they leave
      if (results.length > 0 && results[0].id === user.id) {
         remove(ref(db, `rooms/${id}`));
      } else {
         remove(ref(db, `rooms/${id}/players/${user.id}`));
      }
      navigate('/');
+  };
+
+  const handlePlayAgain = () => {
+     playClickSound();
+     if (results.length > 0 && results[0].id === user.id) {
+        remove(ref(db, `rooms/${id}`));
+     } else {
+        remove(ref(db, `rooms/${id}/players/${user.id}`));
+     }
+     navigate('/', { state: { autoPlay: true } });
   };
 
   return (
@@ -121,12 +134,14 @@ const Result = () => {
           )}
         </ul>
 
-        <button 
-          className="pixel-button" 
-          onClick={handleLeave}
-        >
-          Back to Lobby
-        </button>
+        <div style={{ display: 'flex', gap: '20px', justifyContent: 'center' }}>
+          <button className="pixel-button" onClick={handleLeave}>Back to Lobby</button>
+          {!isPrivate && (
+            <button className="pixel-button" onClick={handlePlayAgain} style={{ backgroundColor: '#33cc33' }}>
+              Play Again
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
