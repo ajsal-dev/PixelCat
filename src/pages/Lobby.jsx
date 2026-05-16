@@ -22,6 +22,10 @@ const Lobby = () => {
   const [pendingJoinRoomId, setPendingJoinRoomId] = useState('');
 
   useEffect(() => {
+    // Try to start music immediately if they've returned from a game
+    startMusic();
+    
+    // Also attach the interaction listener for the first time they land on the page
     const handleInteraction = () => startMusic();
     document.addEventListener('click', handleInteraction, { once: true });
     return () => document.removeEventListener('click', handleInteraction);
