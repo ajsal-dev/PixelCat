@@ -24,14 +24,27 @@ export const GameProvider = ({ children }) => {
   const [discordAuthorized, setDiscordAuthorized] = useState(() => {
     return !!localStorage.getItem('pixelCatUser');
   });
+  const [globalError, setGlobalError] = useState('');
+  const [serverTimeOffset, setServerTimeOffset] = useState(0);
   const musicRef = useRef(null);
+
+  useEffect(() => {
+    if (!db) return;
+    const offsetRef = ref(db, '.info/serverTimeOffset');
+    const unsubscribe = onValue(offsetRef, (snap) => {
+      setServerTimeOffset(snap.val() || 0);
+    });
+    return () => off(offsetRef); // or unsubscribe() if it was standard onValue
+  }, []);
+
+  const getServerTime = () => Date.now() + serverTimeOffset;
 
   const playSound = (soundName) => {
     try {
       const audio = new Audio(`/assets/${soundName}`);
       audio.volume = soundVolume;
-      audio.play().catch(() => {});
-    } catch (e) {}
+      audio.play().catch(() => { });
+    } catch (e) { }
   };
 
   const playClickSound = () => playSound('clicksound.mp3');
@@ -41,10 +54,10 @@ export const GameProvider = ({ children }) => {
       const music = new Audio('/assets/lobbybackgroundmusic.mp3');
       music.volume = musicVolume;
       music.loop = true;
-      music.play().catch(() => {});
+      music.play().catch(() => { });
       musicRef.current = music;
     } else {
-      musicRef.current.play().catch(() => {});
+      musicRef.current.play().catch(() => { });
     }
   };
 
@@ -62,9 +75,9 @@ export const GameProvider = ({ children }) => {
 
   const saveUserToFirebase = async (discordUser) => {
     try {
-      if (!firestore) return; 
+      if (!firestore) return;
       const userRef = doc(firestore, 'users', discordUser.id);
-      
+
       const snapshot = await getDoc(userRef);
       let existingStars = 0;
       if (snapshot.exists()) {
@@ -114,18 +127,18 @@ export const GameProvider = ({ children }) => {
     if (hash && hash.includes("access_token")) {
       const fragment = new URLSearchParams(hash.substring(1));
       const accessToken = fragment.get('access_token');
-      
+
       if (accessToken) {
         window.history.replaceState(null, null, window.location.pathname);
-        
+
         fetch('https://discord.com/api/users/@me', {
           headers: { Authorization: `Bearer ${accessToken}` }
         })
-        .then(res => res.json())
-        .then(data => {
-          saveUserToFirebase(data);
-        })
-        .catch(err => console.error("Failed to fetch Discord user:", err));
+          .then(res => res.json())
+          .then(data => {
+            saveUserToFirebase(data);
+          })
+          .catch(err => console.error("Failed to fetch Discord user:", err));
         return;
       }
     }
@@ -142,10 +155,10 @@ export const GameProvider = ({ children }) => {
             prompt: 'none',
             scope: ['identify']
           });
-          
+
           const mockDiscordUser = {
-            id: discordSdk.channelId ? `user_${Math.floor(Math.random()*1000)}` : '123',
-            username: 'DiscordUser' + Math.floor(Math.random()*1000),
+            id: discordSdk.channelId ? `user_${Math.floor(Math.random() * 1000)}` : '123',
+            username: 'DiscordUser' + Math.floor(Math.random() * 1000),
             avatar: null
           };
 
@@ -159,6 +172,11 @@ export const GameProvider = ({ children }) => {
     }
   }, []);
 
+  const closeError = () => {
+     setGlobalError('');
+     window.location.href = '/';
+  };
+
   return (
     <GameContext.Provider value={{
       user, setUser,
@@ -166,9 +184,19 @@ export const GameProvider = ({ children }) => {
       musicVolume, setMusicVolume,
       playClickSound, playSound, startMusic, stopMusic,
       room, setRoom,
-      discordAuthorized, loginWithDiscordWeb, logout
+      discordAuthorized, loginWithDiscordWeb, logout,
+      globalError, setGlobalError, getServerTime
     }}>
       {children}
+      {globalError && (
+        <div className="modal-overlay" style={{ zIndex: 10000 }}>
+          <div className="pixel-modal" style={{ textAlign: 'center' }}>
+            <h2 className="pixel-modal-title" style={{ color: '#ff3333' }}>ERROR</h2>
+            <p style={{ margin: '20px 0', fontSize: '24px', color: '#fff' }}>{globalError}</p>
+            <button className="pixel-button" onClick={closeError}>OK</button>
+          </div>
+        </div>
+      )}
     </GameContext.Provider>
   );
 };
