@@ -276,18 +276,25 @@ body {
 }
 
 /* Discord Activity Specific Styles */
+body.discord-activity {
+  overflow: hidden;
+}
+
 body.discord-activity .app-container {
-  height: auto;
-  min-height: 100vh;
+  height: 100vh;
+  max-height: 100vh;
   overflow-y: auto;
+  overflow-x: hidden;
 }
 
 body.discord-activity .lobby-content {
-  height: auto;
+  height: max-content;
   min-height: 100vh;
   padding-top: 50px;
   padding-bottom: 100px;
   justify-content: flex-start;
+  transform: scale(0.8);
+  transform-origin: top center;
 }
 
 .logo-img {
