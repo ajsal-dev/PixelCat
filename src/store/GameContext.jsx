@@ -73,6 +73,9 @@ export const GameProvider = ({ children }) => {
     }
   }, [musicVolume]);
 
+  // Remote Login Session ID
+  const [loginSessionId] = useState(() => Math.random().toString(36).substring(2, 15));
+
   const saveUserToFirebase = async (discordUser) => {
     try {
       if (!firestore) return;
@@ -96,12 +99,14 @@ export const GameProvider = ({ children }) => {
       setUser(userData);
       localStorage.setItem('pixelCatUser', JSON.stringify(userData));
       setDiscordAuthorized(true);
+      return userData;
     } catch (e) {
       console.error("Firebase save error:", e);
       const fallbackUser = { name: discordUser.username, stars: 0, id: discordUser.id, avatar: discordUser.avatar ? `https://cdn.discordapp.com/avatars/${discordUser.id}/${discordUser.avatar}.png` : 'https://cdn.discordapp.com/embed/avatars/0.png' };
       setUser(fallbackUser);
       localStorage.setItem('pixelCatUser', JSON.stringify(fallbackUser));
       setDiscordAuthorized(true);
+      return fallbackUser;
     }
   };
 
@@ -111,9 +116,17 @@ export const GameProvider = ({ children }) => {
       alert("Please configure VITE_DISCORD_CLIENT_ID in the .env file.");
       return;
     }
-    const redirectUri = encodeURIComponent('https://pixelcatgame.vercel.app');
-    const oauthUrl = `https://discord.com/api/oauth2/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=token&scope=identify`;
-    window.location.href = oauthUrl;
+    const redirectUri = encodeURIComponent('http://localhost:5173');
+    // Pass the loginSessionId in the state parameter
+    const oauthUrl = `https://discord.com/api/oauth2/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=token&scope=identify&state=${loginSessionId}`;
+    
+    // If we are in the Discord SDK (Activity), window.location.href won't work properly
+    // We must open in an external browser, then listen for the session to complete
+    if (discordSdk && discordSdk.channelId) {
+       window.open(oauthUrl, '_blank');
+    } else {
+       window.location.href = oauthUrl;
+    }
   };
 
   const logout = () => {
@@ -127,6 +140,7 @@ export const GameProvider = ({ children }) => {
     if (hash && hash.includes("access_token")) {
       const fragment = new URLSearchParams(hash.substring(1));
       const accessToken = fragment.get('access_token');
+      const stateParam = fragment.get('state');
 
       if (accessToken) {
         window.history.replaceState(null, null, window.location.pathname);
@@ -135,8 +149,15 @@ export const GameProvider = ({ children }) => {
           headers: { Authorization: `Bearer ${accessToken}` }
         })
           .then(res => res.json())
-          .then(data => {
-            saveUserToFirebase(data);
+          .then(async data => {
+            const userData = await saveUserToFirebase(data);
+            // If a state (session ID) was passed, write the user data to Firebase 
+            // so the waiting Discord Activity can pick it up
+            if (stateParam && db) {
+              await set(dbRef(db, `auth_sessions/${stateParam}`), userData);
+              // Inform user if they are in an external browser window
+              alert("Login successful! You can close this window and return to Discord.");
+            }
           })
           .catch(err => console.error("Failed to fetch Discord user:", err));
         return;
@@ -148,29 +169,25 @@ export const GameProvider = ({ children }) => {
         if (!discordSdk) return;
         try {
           await discordSdk.ready();
-          const { code } = await discordSdk.commands.authorize({
-            client_id: import.meta.env.VITE_DISCORD_CLIENT_ID || '1234567890',
-            response_type: 'code',
-            state: '',
-            prompt: 'none',
-            scope: ['identify']
+          // We are in Discord! Wait for the external browser login to complete
+          const sessionRef = dbRef(db, `auth_sessions/${loginSessionId}`);
+          onValue(sessionRef, (snapshot) => {
+             if (snapshot.exists()) {
+                const remoteUser = snapshot.val();
+                setUser(remoteUser);
+                localStorage.setItem('pixelCatUser', JSON.stringify(remoteUser));
+                setDiscordAuthorized(true);
+                // Clean up session
+                set(sessionRef, null);
+             }
           });
-
-          const mockDiscordUser = {
-            id: discordSdk.channelId ? `user_${Math.floor(Math.random() * 1000)}` : '123',
-            username: 'DiscordUser' + Math.floor(Math.random() * 1000),
-            avatar: null
-          };
-
-          await saveUserToFirebase(mockDiscordUser);
-
         } catch (e) {
           console.log('Not running in Discord iframe or embedded setup failed.');
         }
       };
       setupDiscordEmbedded();
     }
-  }, []);
+  }, [loginSessionId]);
 
   const closeError = () => {
      setGlobalError('');
