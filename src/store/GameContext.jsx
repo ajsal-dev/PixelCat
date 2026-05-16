@@ -135,7 +135,7 @@ export const GameProvider = ({ children }) => {
       alert("Please configure VITE_DISCORD_CLIENT_ID in the .env file.");
       return;
     }
-    const redirectUri = encodeURIComponent('http://localhost:5173');
+    const redirectUri = encodeURIComponent('https://pixelcatgame.vercel.app');
     // Pass the loginSessionId in the state parameter
     const oauthUrl = `https://discord.com/api/oauth2/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=token&scope=identify&state=${loginSessionId}`;
     
