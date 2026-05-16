@@ -8,7 +8,7 @@ import { ref, set } from 'firebase/database';
 const Game = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { user, playClickSound, setGlobalError, getServerTime } = useGame();
+  const { user, playClickSound, setGlobalError, getServerTime, stopMusic } = useGame();
 
   const canvasRef = useRef(null);
   const [isDrawing, setIsDrawing] = useState(false);
@@ -25,6 +25,7 @@ const Game = () => {
   const CELL_SIZE = 20;
 
   useEffect(() => {
+    stopMusic();
     if (!db) return;
 
     // Monitor players for disconnects
