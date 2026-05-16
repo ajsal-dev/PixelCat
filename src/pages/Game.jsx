@@ -8,99 +8,127 @@ import { ref, set } from 'firebase/database';
 const Game = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { user, playClickSound } = useGame();
-  
+  const { user, playClickSound, setGlobalError, getServerTime } = useGame();
+
   const canvasRef = useRef(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [color, setColor] = useState('#000000');
   const [timeLeft, setTimeLeft] = useState(60);
   const [showPause, setShowPause] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
-  
+
   const [promptWord, setPromptWord] = useState('Loading Prompt...');
   const [customColor, setCustomColor] = useState('#800080');
 
   const colors = ['#ff3333', '#33ff33', '#3333ff', '#ffcc00', '#66ccff', '#ff66ff'];
-  
+
   const CELL_SIZE = 20;
 
   useEffect(() => {
+    if (!db) return;
+
+    // Monitor players for disconnects
+    const playersRef = ref(db, `rooms/${id}/players`);
     import('firebase/database').then(({ onValue }) => {
-      const promptRef = ref(db, `rooms/${id}/prompt`);
-      onValue(promptRef, (snapshot) => {
-         if (snapshot.exists()) {
-            setPromptWord(snapshot.val());
-         }
-      });
+       const unsubscribePlayers = onValue(playersRef, (snapshot) => {
+          if (snapshot.exists()) {
+             const playersData = Object.values(snapshot.val());
+             if (playersData.length < 2) {
+                setGlobalError("Room cancelled because of no opponents");
+                navigate('/');
+             }
+          } else {
+             setGlobalError("Room was closed.");
+             navigate('/');
+          }
+       });
+
+       const promptRef = ref(db, `rooms/${id}/prompt`);
+       const unsubscribePrompt = onValue(promptRef, (snapshot) => {
+          if (snapshot.exists()) {
+             setPromptWord(snapshot.val());
+          }
+       });
+
+       // Assign unsubs to window so interval can clear them or something, 
+       // but wait, we can just return a cleanup inside the outer useEffect if we sync them.
+       window.__pixelCatGameUnsub1 = unsubscribePlayers;
+       window.__pixelCatGameUnsub2 = unsubscribePrompt;
     });
 
     const timer = setInterval(() => {
       import('firebase/database').then(({ get }) => {
         get(ref(db, `rooms/${id}/gameStartTime`)).then(snapshot => {
-           if (snapshot.exists()) {
-              const start = snapshot.val();
-              const elapsed = Math.floor((Date.now() - start) / 1000);
-              const remaining = 60 - elapsed;
-              
-              if (remaining <= 0) {
+          if (snapshot.exists()) {
+            const start = snapshot.val();
+            const elapsed = Math.floor((getServerTime() - start) / 1000);
+            const remaining = 60 - elapsed;
+
+            if (remaining <= 0) {
+              clearInterval(timer);
+              const dataUrl = canvasRef.current.toDataURL();
+              if (db && user.id !== '1') {
+                set(ref(db, `rooms/${id}/drawings/${user.id}`), {
+                  authorId: user.id,
+                  authorName: user.name,
+                  url: dataUrl
+                });
+              }
+              navigate(`/review/${id}`);
+              setTimeLeft(0);
+            } else if (remaining > 60) {
+              setTimeLeft(60);
+            } else {
+              setTimeLeft(remaining);
+            }
+          } else {
+            // fallback if gameStartTime missing
+            setTimeLeft(prev => {
+              if (prev <= 1) {
                 clearInterval(timer);
                 const dataUrl = canvasRef.current.toDataURL();
                 if (db && user.id !== '1') {
-                   set(ref(db, `rooms/${id}/drawings/${user.id}`), {
-                     authorId: user.id,
-                     authorName: user.name,
-                     url: dataUrl
-                   });
+                  set(ref(db, `rooms/${id}/drawings/${user.id}`), {
+                    authorId: user.id,
+                    authorName: user.name,
+                    url: dataUrl
+                  });
                 }
                 navigate(`/review/${id}`);
-                setTimeLeft(0);
-              } else {
-                setTimeLeft(remaining);
+                return 0;
               }
-           } else {
-              // fallback if gameStartTime missing
-              setTimeLeft(prev => {
-                if (prev <= 1) {
-                  clearInterval(timer);
-                  const dataUrl = canvasRef.current.toDataURL();
-                  if (db && user.id !== '1') {
-                     set(ref(db, `rooms/${id}/drawings/${user.id}`), {
-                       authorId: user.id,
-                       authorName: user.name,
-                       url: dataUrl
-                     });
-                  }
-                  navigate(`/review/${id}`);
-                  return 0;
-                }
-                return prev - 1;
-              });
-           }
+              return prev - 1;
+            });
+          }
         });
       });
     }, 1000);
 
-    return () => clearInterval(timer);
-  }, [navigate, id, user.id, user.name]);
+    return () => {
+       clearInterval(timer);
+       if (window.__pixelCatGameUnsub1) window.__pixelCatGameUnsub1();
+       if (window.__pixelCatGameUnsub2) window.__pixelCatGameUnsub2();
+    };
+  }, [navigate, id, user.id, user.name, setGlobalError, getServerTime]);
 
   useEffect(() => {
     // Initialize canvas with grid
     const canvas = canvasRef.current;
     const ctx = canvas.getContext('2d');
     ctx.imageSmoothingEnabled = false;
-    
+
     // Draw background
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    
+
     // Draw faint grid lines
     ctx.strokeStyle = '#e0e0e0';
     ctx.lineWidth = 1;
     for (let x = 0; x <= canvas.width; x += CELL_SIZE) {
-       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
     }
     for (let y = 0; y <= canvas.height; y += CELL_SIZE) {
-       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
     }
   }, []);
 
@@ -115,31 +143,31 @@ const Game = () => {
     const canvas = canvasRef.current;
     const rect = canvas.getBoundingClientRect();
     const pos = getEventPosition(e);
-    
+
     // Calculate exact click position relative to canvas
     const scaleX = canvas.width / rect.width;
     const scaleY = canvas.height / rect.height;
-    
+
     const x = (pos.clientX - rect.left) * scaleX;
     const y = (pos.clientY - rect.top) * scaleY;
-    
+
     const gridX = Math.floor(x / CELL_SIZE) * CELL_SIZE;
     const gridY = Math.floor(y / CELL_SIZE) * CELL_SIZE;
-    
+
     const ctx = canvas.getContext('2d');
-    
+
     if (color === '#ffffff') {
-       // Eraser: redraw white block and faint grid borders
-       ctx.fillStyle = '#ffffff';
-       ctx.fillRect(gridX, gridY, CELL_SIZE, CELL_SIZE);
-       
-       ctx.strokeStyle = '#e0e0e0';
-       ctx.lineWidth = 1;
-       ctx.strokeRect(gridX, gridY, CELL_SIZE, CELL_SIZE);
+      // Eraser: redraw white block and faint grid borders
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(gridX, gridY, CELL_SIZE, CELL_SIZE);
+
+      ctx.strokeStyle = '#e0e0e0';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(gridX, gridY, CELL_SIZE, CELL_SIZE);
     } else {
-       // Draw pixel color
-       ctx.fillStyle = color;
-       ctx.fillRect(gridX, gridY, CELL_SIZE, CELL_SIZE);
+      // Draw pixel color
+      ctx.fillStyle = color;
+      ctx.fillRect(gridX, gridY, CELL_SIZE, CELL_SIZE);
     }
   };
 
@@ -159,8 +187,8 @@ const Game = () => {
 
   return (
     <div className="bg-game non-selectable" style={{ height: '100vh', width: '100vw', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-      
-      <button 
+
+      <button
         className="pixel-button"
         style={{ position: 'absolute', top: 20, right: 20 }}
         onClick={() => { playClickSound(); setShowPause(true); }}
@@ -187,46 +215,46 @@ const Game = () => {
           onTouchCancel={(e) => { e.preventDefault(); stopDrawing(); }}
         />
         <div className="tools-panel">
-          <button 
-             className={`tool-icon-btn ${color === '#000000' ? 'active' : ''}`}
-             onClick={() => setColor('#000000')}
-             style={{ backgroundImage: 'url(/assets/pencil.png)', backgroundColor: '#ddd', border: '2px solid #000' }}
-             title="Pencil"
+          <button
+            className={`tool-icon-btn ${color === '#000000' ? 'active' : ''}`}
+            onClick={() => setColor('#000000')}
+            style={{ backgroundImage: 'url(/assets/pencil.png)', backgroundColor: '#ddd', border: '2px solid #000' }}
+            title="Pencil"
           >✏️</button>
 
-          <button 
-             className={`tool-icon-btn ${color === '#ffffff' ? 'active' : ''}`}
-             onClick={() => setColor('#ffffff')}
-             style={{ backgroundImage: 'url(/assets/eraser.png)', backgroundColor: '#ddd', border: '2px solid #000' }}
-             title="Eraser"
+          <button
+            className={`tool-icon-btn ${color === '#ffffff' ? 'active' : ''}`}
+            onClick={() => setColor('#ffffff')}
+            style={{ backgroundImage: 'url(/assets/eraser.png)', backgroundColor: '#ddd', border: '2px solid #000' }}
+            title="Eraser"
           >🧼</button>
 
           {colors.map(c => (
-            <button 
+            <button
               key={c}
               className={`color-btn ${color === c ? 'active' : ''}`}
               style={{ backgroundColor: c }}
               onClick={() => setColor(c)}
             />
           ))}
-          
+
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '5px', marginTop: '10px' }}>
             <div className="vibgyor-circle" title="Custom Color">
-               <input 
-                 type="color" 
-                 value={customColor} 
-                 onChange={(e) => {
-                    setCustomColor(e.target.value);
-                    setColor(e.target.value);
-                 }} 
-                 style={{ opacity: 0, position: 'absolute', width: '100%', height: '100%', cursor: 'pointer', left: 0, top: 0 }}
-               />
+              <input
+                type="color"
+                value={customColor}
+                onChange={(e) => {
+                  setCustomColor(e.target.value);
+                  setColor(e.target.value);
+                }}
+                style={{ opacity: 0, position: 'absolute', width: '100%', height: '100%', cursor: 'pointer', left: 0, top: 0 }}
+              />
             </div>
-            <button 
-               className={`color-btn ${color === customColor ? 'active' : ''}`}
-               style={{ backgroundColor: customColor, borderRadius: '4px', width: '20px', height: '20px' }}
-               onClick={() => setColor(customColor)}
-               title="Selected Custom Color"
+            <button
+              className={`color-btn ${color === customColor ? 'active' : ''}`}
+              style={{ backgroundColor: customColor, borderRadius: '4px', width: '20px', height: '20px' }}
+              onClick={() => setColor(customColor)}
+              title="Selected Custom Color"
             />
           </div>
         </div>
