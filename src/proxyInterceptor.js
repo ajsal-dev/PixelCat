@@ -2,7 +2,11 @@
 // to use Discord's Proxy Path Mappings if running inside a Discord Activity.
 // This is required because Discord's Content Security Policy blocks direct Firebase connections.
 
-const isDiscordActivity = window.location.search.includes('frame_id') || document.referrer.includes('discord.com');
+// Check if we are in Discord Activity robustly
+if (window.location.search.includes('frame_id')) {
+  sessionStorage.setItem('isDiscordActivity', 'true');
+}
+const isDiscordActivity = sessionStorage.getItem('isDiscordActivity') === 'true';
 
 if (isDiscordActivity) {
   console.log("Discord Activity detected! Initializing Firebase Proxy Interceptor...");
@@ -10,20 +14,10 @@ if (isDiscordActivity) {
   const DB_URL = 'https://pixelcat-ba8e8-default-rtdb.asia-southeast1.firebasedatabase.app';
   const STORE_URL = 'https://firestore.googleapis.com';
 
-  // We intercept WebSockets and explicitly route them through the Discord Proxy.
-  // This prevents Firebase from hanging during WebSocket connection attempts to blocked domains.
-  const OriginalWebSocket = window.WebSocket;
-  window.WebSocket = function(url, protocols) {
-    if (typeof url === 'string' && (url.includes('firebaseio.com') || url.includes('firebasedatabase.app'))) {
-      const pathMatch = url.match(/(?:\.app|\.com)(\/.*)/);
-      const path = pathMatch ? pathMatch[1] : '/';
-      // Discord Activity proxies WebSockets securely through the exact same proxy endpoint!
-      const proxyUrl = `wss://${window.location.host}/.proxy/db${path}`;
-      console.log("Proxying Firebase WebSocket to:", proxyUrl);
-      return new OriginalWebSocket(proxyUrl, protocols);
-    }
-    return new OriginalWebSocket(url, protocols);
-  };
+  // Completely disable WebSockets to force Firebase RTDB to natively use Long-Polling (XHR).
+  // Discord's static proxy mapping causes infinite redirect loops for Firebase's dynamic WebSocket shards.
+  // By removing WebSocket support, the Firebase JS SDK instantly degrades to HTTP polling without any delay.
+  window.WebSocket = undefined;
 
   // Intercept Fetch API
   const originalFetch = window.fetch;
