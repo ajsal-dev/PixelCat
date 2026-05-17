@@ -14,82 +14,122 @@ const Review = () => {
   const [timeLeft, setTimeLeft] = useState(10);
   const [rating, setRating] = useState(0);
 
+  const isDiscord = sessionStorage.getItem('isDiscordActivity') === 'true';
+  const DB_REST_URL = 'https://pixelcat-ba8e8-default-rtdb.asia-southeast1.firebasedatabase.app';
+
   useEffect(() => {
     if (!db) return;
-    const drawingsRef = ref(db, `rooms/${id}/drawings`);
-    const unsubscribeDrawings = onValue(drawingsRef, (snapshot) => {
-      if (snapshot.exists()) {
-        const data = snapshot.val();
-        setDrawings(Object.values(data));
-      }
-    });
 
-    const playersRef = ref(db, `rooms/${id}/players`);
-    const unsubscribePlayers = onValue(playersRef, (snapshot) => {
-       if (snapshot.exists()) {
-          const playersData = Object.values(snapshot.val());
-          if (playersData.length < 2) {
-             setGlobalError("Room cancelled because of no opponents");
-             navigate('/');
+    let pollInterval;
+    let unsubscribeDrawings, unsubscribePlayers;
+
+    if (isDiscord) {
+      pollInterval = setInterval(async () => {
+        try {
+          const res = await fetch(`${DB_REST_URL}/rooms/${id}.json`);
+          const data = await res.json();
+          if (data) {
+            if (data.drawings) setDrawings(Object.values(data.drawings));
+            const playersData = data.players ? Object.values(data.players) : [];
+            if (playersData.length < 2) {
+              setGlobalError("Room cancelled because of no opponents");
+              navigate('/');
+            }
+          } else {
+            setGlobalError("Room was closed.");
+            navigate('/');
           }
-       } else {
-          setGlobalError("Room was closed.");
-          navigate('/');
-       }
-    });
+        } catch (e) {}
+      }, 1500);
+    } else {
+      const drawingsRef = ref(db, `rooms/${id}/drawings`);
+      unsubscribeDrawings = onValue(drawingsRef, (snapshot) => {
+        if (snapshot.exists()) {
+          setDrawings(Object.values(snapshot.val()));
+        }
+      });
+
+      const playersRef = ref(db, `rooms/${id}/players`);
+      unsubscribePlayers = onValue(playersRef, (snapshot) => {
+         if (snapshot.exists()) {
+            const playersData = Object.values(snapshot.val());
+            if (playersData.length < 2) {
+               setGlobalError("Room cancelled because of no opponents");
+               navigate('/');
+            }
+         } else {
+            setGlobalError("Room was closed.");
+            navigate('/');
+         }
+      });
+    }
 
     return () => {
-       unsubscribeDrawings();
-       unsubscribePlayers();
+       if (pollInterval) clearInterval(pollInterval);
+       if (unsubscribeDrawings) unsubscribeDrawings();
+       if (unsubscribePlayers) unsubscribePlayers();
     };
   }, [id, navigate, setGlobalError]);
 
   useEffect(() => {
     if (drawings.length === 0) return;
 
-    const timer = setInterval(() => {
-      import('firebase/database').then(({ get }) => {
-        get(ref(db, `rooms/${id}/reviewStartTime`)).then(snapshot => {
-          if (!snapshot.exists()) {
-            // First person to reach Review sets the start time
-            set(ref(db, `rooms/${id}/reviewStartTime`), getServerTime());
-          } else {
-            const start = snapshot.val();
-            const elapsed = Math.floor((getServerTime() - start) / 1000);
+    const timer = setInterval(async () => {
+      let start = null;
+      if (isDiscord) {
+         try {
+           const res = await fetch(`${DB_REST_URL}/rooms/${id}/reviewStartTime.json`);
+           start = await res.json();
+           if (start === null) {
+              start = getServerTime();
+              await fetch(`${DB_REST_URL}/rooms/${id}/reviewStartTime.json`, { method: 'PUT', body: JSON.stringify(start) });
+           }
+         } catch (e) {}
+      } else {
+         const snapshot = await get(ref(db, `rooms/${id}/reviewStartTime`));
+         if (!snapshot.exists()) {
+           start = getServerTime();
+           set(ref(db, `rooms/${id}/reviewStartTime`), start);
+         } else {
+           start = snapshot.val();
+         }
+      }
 
-            let newIndex = Math.floor(elapsed / 10);
-            let remaining = 10 - (elapsed % 10);
+      if (start !== null) {
+        const elapsed = Math.floor((getServerTime() - start) / 1000);
 
-            // Safety against extremely high negative/positive bounds
-            if (elapsed < 0) {
-              newIndex = 0;
-              remaining = 10;
+        let newIndex = Math.floor(elapsed / 10);
+        let remaining = 10 - (elapsed % 10);
+
+        if (elapsed < 0) {
+          newIndex = 0;
+          remaining = 10;
+        }
+
+        if (newIndex !== currentIndex && newIndex >= 0) {
+          const currentDrawing = drawings[currentIndex];
+          if (currentDrawing && rating > 0 && currentDrawing.authorId !== user.id) {
+            if (isDiscord) {
+              fetch(`${DB_REST_URL}/rooms/${id}/votes/${currentDrawing.authorId}/${user.id}.json`, { method: 'PUT', body: JSON.stringify(rating) });
+            } else {
+              set(ref(db, `rooms/${id}/votes/${currentDrawing.authorId}/${user.id}`), rating);
             }
-
-            if (newIndex !== currentIndex && newIndex >= 0) {
-              // Transition to next drawing, save vote if any
-              const currentDrawing = drawings[currentIndex];
-              if (currentDrawing && rating > 0 && currentDrawing.authorId !== user.id) {
-                set(ref(db, `rooms/${id}/votes/${currentDrawing.authorId}/${user.id}`), rating);
-              }
-              setRating(0);
-
-              if (newIndex >= drawings.length) {
-                clearInterval(timer);
-                navigate(`/result/${id}`);
-              } else {
-                setCurrentIndex(newIndex);
-              }
-            }
-
-            setTimeLeft(remaining);
           }
-        });
-      });
+          setRating(0);
+
+          if (newIndex >= drawings.length) {
+            clearInterval(timer);
+            navigate(`/result/${id}`);
+          } else {
+            setCurrentIndex(newIndex);
+          }
+        }
+        setTimeLeft(remaining);
+      }
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [currentIndex, drawings, id, navigate, rating, user.id, getServerTime]);
+  }, [currentIndex, drawings, id, navigate, rating, user.id, getServerTime, isDiscord]);
 
   const handleStarClick = (starValue) => {
     const currentDrawing = drawings[currentIndex];
