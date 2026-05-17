@@ -10,18 +10,17 @@ if (isDiscordActivity) {
   const DB_URL = 'https://pixelcat-ba8e8-default-rtdb.asia-southeast1.firebasedatabase.app';
   const STORE_URL = 'https://firestore.googleapis.com';
 
-  // We explicitly tell WebSockets to fail for Firebase domains so it instantly falls back to Long Polling (XHR).
-  // This is because WebSockets to dynamic Firebase subdomains (s-*.firebaseio.com) cannot be easily proxied via Discord's static path mapping.
+  // We intercept WebSockets and explicitly route them through the Discord Proxy.
+  // This prevents Firebase from hanging during WebSocket connection attempts to blocked domains.
   const OriginalWebSocket = window.WebSocket;
   window.WebSocket = function(url, protocols) {
     if (typeof url === 'string' && (url.includes('firebaseio.com') || url.includes('firebasedatabase.app'))) {
-      console.log("Blocked Firebase WebSocket to force Long Polling fallback:", url);
-      // Return a dummy object that immediately closes/fails, forcing Firebase to use XHR
-      setTimeout(() => {
-        if (this.onerror) this.onerror(new Error("Forced fallback"));
-        if (this.onclose) this.onclose({ code: 1006, reason: "Fallback" });
-      }, 10);
-      return this;
+      const pathMatch = url.match(/(?:\.app|\.com)(\/.*)/);
+      const path = pathMatch ? pathMatch[1] : '/';
+      // Discord Activity proxies WebSockets securely through the exact same proxy endpoint!
+      const proxyUrl = `wss://${window.location.host}/.proxy/db${path}`;
+      console.log("Proxying Firebase WebSocket to:", proxyUrl);
+      return new OriginalWebSocket(proxyUrl, protocols);
     }
     return new OriginalWebSocket(url, protocols);
   };
