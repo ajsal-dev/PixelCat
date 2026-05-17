@@ -14,7 +14,7 @@ const InfoModal = ({ onClose }) => {
           
           <div style={{ marginTop: '20px', borderTop: '2px solid #333', paddingTop: '15px' }}>
             <h3 style={{ color: '#ffcc00', marginBottom: '10px' }}>Developer</h3>
-            <p>Created by the Thattukada Community.</p>
+            <p>Created by the Ajsal.</p>
             <a 
               href="https://pixelcatgame.vercel.app" 
               target="_blank" 
