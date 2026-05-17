@@ -24,95 +24,126 @@ const Game = () => {
 
   const CELL_SIZE = 20;
 
+  const isDiscord = sessionStorage.getItem('isDiscordActivity') === 'true';
+  const DB_REST_URL = 'https://pixelcat-ba8e8-default-rtdb.asia-southeast1.firebasedatabase.app';
+
   useEffect(() => {
     stopMusic();
     if (!db) return;
 
-    // Monitor players for disconnects
-    const playersRef = ref(db, `rooms/${id}/players`);
-    import('firebase/database').then(({ onValue }) => {
-       const unsubscribePlayers = onValue(playersRef, (snapshot) => {
-          if (snapshot.exists()) {
-             const playersData = Object.values(snapshot.val());
-             if (playersData.length < 2) {
-                setGlobalError("Room cancelled because of no opponents");
-                navigate('/');
-             }
-          } else {
-             setGlobalError("Room was closed.");
-             navigate('/');
-          }
-       });
+    let unsubscribePlayers, unsubscribePrompt;
+    let pollInterval;
 
-       const promptRef = ref(db, `rooms/${id}/prompt`);
-       const unsubscribePrompt = onValue(promptRef, (snapshot) => {
-          if (snapshot.exists()) {
-             setPromptWord(snapshot.val());
-          }
-       });
-
-       // Assign unsubs to window so interval can clear them or something, 
-       // but wait, we can just return a cleanup inside the outer useEffect if we sync them.
-       window.__pixelCatGameUnsub1 = unsubscribePlayers;
-       window.__pixelCatGameUnsub2 = unsubscribePrompt;
-    });
-
-    const timer = setInterval(() => {
-      import('firebase/database').then(({ get }) => {
-        Promise.all([
-          get(ref(db, `rooms/${id}/gameStartTime`)),
-          get(ref(db, `rooms/${id}/timeLimit`))
-        ]).then(([startSnap, limitSnap]) => {
-          if (startSnap.exists()) {
-            const start = startSnap.val();
-            const timeLimit = limitSnap.exists() ? limitSnap.val() : 60;
-            const elapsed = Math.floor((getServerTime() - start) / 1000);
-            const remaining = timeLimit - elapsed;
-
-            if (remaining <= 0) {
-              clearInterval(timer);
-              const dataUrl = canvasRef.current.toDataURL();
-              if (db && user.id !== '1') {
-                set(ref(db, `rooms/${id}/drawings/${user.id}`), {
-                  authorId: user.id,
-                  authorName: user.name,
-                  url: dataUrl
-                });
-              }
-              navigate(`/review/${id}`);
-              setTimeLeft(0);
-            } else if (remaining > timeLimit) {
-              setTimeLeft(timeLimit);
-            } else {
-              setTimeLeft(remaining);
+    if (isDiscord) {
+      pollInterval = setInterval(async () => {
+        try {
+          const res = await fetch(`${DB_REST_URL}/rooms/${id}.json`);
+          const data = await res.json();
+          if (data) {
+            if (data.prompt) setPromptWord(data.prompt);
+            const playersData = data.players ? Object.values(data.players) : [];
+            if (playersData.length < 2) {
+              setGlobalError("Room cancelled because of no opponents");
+              navigate('/');
             }
           } else {
-            // fallback if gameStartTime missing
-            setTimeLeft(prev => {
-              if (prev <= 1) {
-                clearInterval(timer);
-                const dataUrl = canvasRef.current.toDataURL();
-                if (db && user.id !== '1') {
-                  set(ref(db, `rooms/${id}/drawings/${user.id}`), {
-                    authorId: user.id,
-                    authorName: user.name,
-                    url: dataUrl
-                  });
-                }
-                navigate(`/review/${id}`);
-                return 0;
-              }
-              return prev - 1;
-            });
+            setGlobalError("Room was closed.");
+            navigate('/');
           }
-        });
+        } catch (e) {}
+      }, 1500);
+    } else {
+      const playersRef = ref(db, `rooms/${id}/players`);
+      unsubscribePlayers = onValue(playersRef, (snapshot) => {
+         if (snapshot.exists()) {
+            const playersData = Object.values(snapshot.val());
+            if (playersData.length < 2) {
+               setGlobalError("Room cancelled because of no opponents");
+               navigate('/');
+            }
+         } else {
+            setGlobalError("Room was closed.");
+            navigate('/');
+         }
       });
+
+      const promptRef = ref(db, `rooms/${id}/prompt`);
+      unsubscribePrompt = onValue(promptRef, (snapshot) => {
+         if (snapshot.exists()) setPromptWord(snapshot.val());
+      });
+    }
+
+    const timer = setInterval(async () => {
+      let start = null;
+      let timeLimit = 60;
+      
+      if (isDiscord) {
+         try {
+           const res = await fetch(`${DB_REST_URL}/rooms/${id}.json`);
+           const data = await res.json();
+           if (data) {
+             start = data.gameStartTime;
+             if (data.timeLimit) timeLimit = data.timeLimit;
+           }
+         } catch (e) {}
+      } else {
+         const [startSnap, limitSnap] = await Promise.all([
+           get(ref(db, `rooms/${id}/gameStartTime`)),
+           get(ref(db, `rooms/${id}/timeLimit`))
+         ]);
+         if (startSnap.exists()) start = startSnap.val();
+         if (limitSnap.exists()) timeLimit = limitSnap.val();
+      }
+
+      if (start) {
+        const elapsed = Math.floor((getServerTime() - start) / 1000);
+        const remaining = timeLimit - elapsed;
+
+        if (remaining <= 0) {
+          clearInterval(timer);
+          const dataUrl = canvasRef.current.toDataURL();
+          if (user.id !== '1') {
+            const drawData = { authorId: user.id, authorName: user.name, url: dataUrl };
+            if (isDiscord) {
+              fetch(`${DB_REST_URL}/rooms/${id}/drawings/${user.id}.json`, { method: 'PUT', body: JSON.stringify(drawData) });
+            } else {
+              set(ref(db, `rooms/${id}/drawings/${user.id}`), drawData);
+            }
+          }
+          navigate(`/review/${id}`);
+          setTimeLeft(0);
+        } else if (remaining > timeLimit) {
+          setTimeLeft(timeLimit);
+        } else {
+          setTimeLeft(remaining);
+        }
+      } else {
+        // fallback if gameStartTime missing
+        setTimeLeft(prev => {
+          if (prev <= 1) {
+            clearInterval(timer);
+            const dataUrl = canvasRef.current.toDataURL();
+            if (user.id !== '1') {
+              const drawData = { authorId: user.id, authorName: user.name, url: dataUrl };
+              if (isDiscord) {
+                fetch(`${DB_REST_URL}/rooms/${id}/drawings/${user.id}.json`, { method: 'PUT', body: JSON.stringify(drawData) });
+              } else {
+                set(ref(db, `rooms/${id}/drawings/${user.id}`), drawData);
+              }
+            }
+            navigate(`/review/${id}`);
+            return 0;
+          }
+          return prev - 1;
+        });
+      }
     }, 1000);
 
     return () => {
        clearInterval(timer);
-       if (window.__pixelCatGameUnsub1) window.__pixelCatGameUnsub1();
-       if (window.__pixelCatGameUnsub2) window.__pixelCatGameUnsub2();
+       if (pollInterval) clearInterval(pollInterval);
+       if (unsubscribePlayers) unsubscribePlayers();
+       if (unsubscribePrompt) unsubscribePrompt();
     };
   }, [navigate, id, user.id, user.name, setGlobalError, getServerTime]);
 
