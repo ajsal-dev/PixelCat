@@ -172,9 +172,9 @@ export const GameProvider = ({ children }) => {
           .then(res => res.json())
           .then(async data => {
             const userData = await saveUserToFirebase(data);
-            if (stateParam && db) {
+            if (stateParam && firestore) {
               try {
-                await set(dbRef(db, `auth_sessions/${stateParam}`), userData);
+                await setDoc(doc(firestore, 'auth_sessions', stateParam), userData);
               } catch (err) {
                 console.error("Failed to sync auth session to Firebase:", err);
               }
@@ -202,19 +202,21 @@ export const GameProvider = ({ children }) => {
           await discordSdk.ready();
           document.body.classList.add('discord-activity');
           // We are in Discord! Wait for the external browser login to complete
-          // Instead of relying on RTDB sockets which can drop over proxies, we explicitly poll the REST API
+          // We use Firestore instead of RTDB to ensure database rule compatibility
           const checkSession = setInterval(async () => {
              try {
-                const res = await fetch(`https://pixelcat-ba8e8-default-rtdb.asia-southeast1.firebasedatabase.app/auth_sessions/${loginSessionId}.json`);
-                if (res.ok) {
-                   const remoteUser = await res.json();
+                if (!firestore) return;
+                const sessionDocRef = doc(firestore, 'auth_sessions', loginSessionId);
+                const snapshot = await getDoc(sessionDocRef);
+                if (snapshot.exists()) {
+                   const remoteUser = snapshot.data();
                    if (remoteUser && remoteUser.id) {
                       setUser(remoteUser);
                       localStorage.setItem('pixelCatUser', JSON.stringify(remoteUser));
                       setDiscordAuthorized(true);
                       clearInterval(checkSession);
-                      // Clean up session via REST
-                      fetch(`https://pixelcat-ba8e8-default-rtdb.asia-southeast1.firebasedatabase.app/auth_sessions/${loginSessionId}.json`, { method: 'DELETE' });
+                      // Clean up session
+                      await deleteDoc(sessionDocRef);
                    }
                 }
              } catch(e) {}
