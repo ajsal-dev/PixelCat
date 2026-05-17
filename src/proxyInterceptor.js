@@ -14,27 +14,6 @@ if (isDiscordActivity) {
   const DB_URL = 'https://pixelcat-ba8e8-default-rtdb.asia-southeast1.firebasedatabase.app';
   const STORE_URL = 'https://firestore.googleapis.com';
 
-  // We intercept WebSockets and explicitly route them through the Discord Proxy.
-  // This allows Firebase Realtime Database to natively connect without being blocked by CSP
-  // and without suffering from HTTP Long-Polling buffer hangs through the proxy!
-  const OriginalWebSocket = window.WebSocket;
-  window.WebSocket = function(url, protocols) {
-    if (typeof url === 'string' && (url.includes('firebaseio.com') || url.includes('firebasedatabase.app'))) {
-      const pathMatch = url.match(/(?:\.app|\.com)(\/.*)/);
-      const path = pathMatch ? pathMatch[1] : '/';
-      const proxyUrl = `wss://${window.location.host}/.proxy/db${path}`;
-      console.log("Proxying Firebase WebSocket to:", proxyUrl);
-      if (protocols !== undefined) {
-        return new OriginalWebSocket(proxyUrl, protocols);
-      }
-      return new OriginalWebSocket(proxyUrl);
-    }
-    if (protocols !== undefined) {
-      return new OriginalWebSocket(url, protocols);
-    }
-    return new OriginalWebSocket(url);
-  };
-
   // Intercept Fetch API
   const originalFetch = window.fetch;
   window.fetch = async (...args) => {
