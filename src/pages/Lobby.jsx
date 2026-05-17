@@ -5,6 +5,7 @@ import LeaderboardModal from '../components/LeaderboardModal';
 import SettingsModal from '../components/SettingsModal';
 import JoinModal from '../components/JoinModal';
 import CreateModal from '../components/CreateModal';
+import InfoModal from '../components/InfoModal';
 import { db } from '../firebase';
 import { ref, get, set } from 'firebase/database';
 
@@ -14,6 +15,7 @@ const Lobby = () => {
   const { user, playClickSound, startMusic, discordAuthorized, loginWithDiscordWeb, logout } = useGame();
   const [showLeaderboard, setShowLeaderboard] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [showInfo, setShowInfo] = useState(false);
   const [showJoinModal, setShowJoinModal] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
 
@@ -148,6 +150,9 @@ const Lobby = () => {
           <button className="icon-button" onClick={() => { playClickSound(); setShowLeaderboard(true); }}>
             <img src="/assets/leaderboardbutton.png" alt="Leaderboard" className="non-selectable-img" />
           </button>
+          <button className="icon-button" onClick={() => { playClickSound(); setShowInfo(true); }}>
+            <img src="/assets/infobutton.png" alt="Info" className="non-selectable-img" />
+          </button>
           <button className="icon-button" onClick={() => { playClickSound(); setShowSettings(true); }}>
             <img src="/assets/Settingsbutton.png" alt="Settings" className="non-selectable-img" />
           </button>
@@ -172,6 +177,7 @@ const Lobby = () => {
 
       {showLeaderboard && <LeaderboardModal onClose={() => { playClickSound(); setShowLeaderboard(false); }} />}
       {showSettings && <SettingsModal onClose={() => { playClickSound(); setShowSettings(false); }} />}
+      {showInfo && <InfoModal onClose={() => { playClickSound(); setShowInfo(false); }} />}
       {showJoinModal && (
         <JoinModal
           onClose={() => { playClickSound(); setShowJoinModal(false); }}
