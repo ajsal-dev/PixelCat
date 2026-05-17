@@ -136,12 +136,14 @@ export const GameProvider = ({ children }) => {
       return;
     }
     const redirectUri = encodeURIComponent('https://pixelcatgame.vercel.app');
-    // Pass the loginSessionId in the state parameter
-    const oauthUrl = `https://discord.com/api/oauth2/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=token&scope=identify&state=${loginSessionId}`;
+    
+    // Prefix the state so the callback knows if this is the external Discord Activity flow
+    const isDiscord = discordSdk && discordSdk.channelId;
+    const authState = isDiscord ? `ext_${loginSessionId}` : 'normal_login';
+    
+    const oauthUrl = `https://discord.com/api/oauth2/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=token&scope=identify&state=${authState}`;
 
-    // If we are in the Discord SDK (Activity), window.location.href won't work properly
-    // We must use Discord's native command to open external links, as window.open is blocked
-    if (discordSdk && discordSdk.channelId) {
+    if (isDiscord) {
       discordSdk.commands.openExternalLink({ url: oauthUrl });
     } else {
       window.location.href = oauthUrl;
@@ -162,9 +164,12 @@ export const GameProvider = ({ children }) => {
       const stateParam = fragment.get('state');
 
       if (accessToken) {
-        // Immediately block the game from rendering in the external browser
-        document.body.innerHTML = "<div style='background:#1a1a2e;color:white;display:flex;justify-content:center;align-items:center;height:100vh;flex-direction:column;font-family:sans-serif;'><h1 id='auth-status'>Authenticating... Please wait.</h1></div>";
         window.history.replaceState(null, null, window.location.pathname);
+
+        // If this is an external Discord Activity login, show the intercepting UI
+        if (stateParam && stateParam.startsWith('ext_')) {
+           document.body.innerHTML = "<div style='background:#1a1a2e;color:white;display:flex;justify-content:center;align-items:center;height:100vh;flex-direction:column;font-family:sans-serif;'><h1 id='auth-status'>Authenticating... Please wait.</h1></div>";
+        }
 
         fetch('https://discord.com/api/users/@me', {
           headers: { Authorization: `Bearer ${accessToken}` }
@@ -172,11 +177,15 @@ export const GameProvider = ({ children }) => {
           .then(res => res.json())
           .then(async data => {
             const userData = await saveUserToFirebase(data);
-            if (stateParam && firestore) {
-              try {
-                await setDoc(doc(firestore, 'auth_sessions', stateParam), userData);
-              } catch (err) {
-                console.error("Failed to sync auth session to Firebase:", err);
+            
+            if (stateParam && stateParam.startsWith('ext_')) {
+              const sessionId = stateParam.replace('ext_', '');
+              if (firestore) {
+                try {
+                  await setDoc(doc(firestore, 'auth_sessions', sessionId), userData);
+                } catch (err) {
+                  console.error("Failed to sync auth session to Firebase:", err);
+                }
               }
               const statusEl = document.getElementById('auth-status');
               if (statusEl) {
@@ -184,12 +193,18 @@ export const GameProvider = ({ children }) => {
               }
               setTimeout(() => window.close(), 1500);
             } else {
+              // This was a normal website login, set the user and reload to clear state cleanly
+              setUser(userData);
+              localStorage.setItem('pixelCatUser', JSON.stringify(userData));
+              setDiscordAuthorized(true);
               window.location.reload();
             }
           })
           .catch(err => {
             console.error("Failed to fetch Discord user:", err);
-            document.body.innerHTML = "<div style='color:white;background:red;padding:20px;'>Authentication Failed. Please return to Discord.</div>";
+            if (stateParam && stateParam.startsWith('ext_')) {
+               document.body.innerHTML = "<div style='color:white;background:red;padding:20px;'>Authentication Failed. Please return to Discord.</div>";
+            }
           });
         return;
       }
