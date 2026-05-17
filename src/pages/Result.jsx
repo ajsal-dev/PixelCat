@@ -14,6 +14,9 @@ const Result = () => {
   const [loading, setLoading] = useState(true);
   const [isPrivate, setIsPrivate] = useState(false);
 
+  const isDiscord = sessionStorage.getItem('isDiscordActivity') === 'true';
+  const DB_REST_URL = 'https://pixelcat-ba8e8-default-rtdb.asia-southeast1.firebasedatabase.app';
+
   useEffect(() => {
     let isMounted = true;
 
@@ -21,28 +24,40 @@ const Result = () => {
       if (!db || !firestore) return;
       
       try {
-        const votesRef = ref(db, `rooms/${id}/votes`);
-        const playersRef = ref(db, `rooms/${id}/players`);
-        const settingsRef = ref(db, `rooms/${id}/settings`);
-        
-        const [votesSnap, playersSnap, settingsSnap] = await Promise.all([get(votesRef), get(playersRef), get(settingsRef)]);
-        
-        if (settingsSnap.exists() && isMounted) {
-           setIsPrivate(settingsSnap.val().isPrivate || false);
+        let votesByPlayer = null;
+        let playersData = [];
+        let isPrivateSetting = false;
+
+        if (isDiscord) {
+           const res = await fetch(`${DB_REST_URL}/rooms/${id}.json`);
+           const data = await res.json();
+           if (data) {
+             if (data.settings) isPrivateSetting = data.settings.isPrivate || false;
+             if (data.players) playersData = Object.values(data.players);
+             if (data.votes) votesByPlayer = data.votes;
+           }
+        } else {
+           const votesRef = ref(db, `rooms/${id}/votes`);
+           const playersRef = ref(db, `rooms/${id}/players`);
+           const settingsRef = ref(db, `rooms/${id}/settings`);
+           
+           const [votesSnap, playersSnap, settingsSnap] = await Promise.all([get(votesRef), get(playersRef), get(settingsRef)]);
+           
+           if (settingsSnap.exists()) isPrivateSetting = settingsSnap.val().isPrivate || false;
+           if (playersSnap.exists()) playersData = Object.values(playersSnap.val());
+           if (votesSnap.exists()) votesByPlayer = votesSnap.val();
         }
 
-        let playersData = [];
-        if (playersSnap.exists()) {
-           playersData = Object.values(playersSnap.val());
-        } else {
+        if (isMounted) setIsPrivate(isPrivateSetting);
+
+        if (playersData.length === 0) {
            if (isMounted) setLoading(false);
            return;
         }
         
         let finalResults = playersData.map(p => ({ id: p.id, name: p.name, stars: 0 }));
         
-        if (votesSnap.exists()) {
-          const votesByPlayer = votesSnap.val();
+        if (votesByPlayer) {
           finalResults = finalResults.map(p => {
              let totalStars = 0;
              if (votesByPlayer[p.id]) {
@@ -92,24 +107,30 @@ const Result = () => {
     fetchResultsAndUpdate();
 
     return () => { isMounted = false; };
-  }, [id, user.id, setUser]);
+  }, [id, user.id, setUser, isDiscord]);
 
   const handleLeave = () => {
      playClickSound();
-     if (results.length > 0 && results[0].id === user.id) {
-        remove(ref(db, `rooms/${id}`));
+     const isHost = results.length > 0 && results[0].id === user.id;
+     if (isHost) {
+        if (isDiscord) fetch(`${DB_REST_URL}/rooms/${id}.json`, { method: 'DELETE' });
+        else remove(ref(db, `rooms/${id}`));
      } else {
-        remove(ref(db, `rooms/${id}/players/${user.id}`));
+        if (isDiscord) fetch(`${DB_REST_URL}/rooms/${id}/players/${user.id}.json`, { method: 'DELETE' });
+        else remove(ref(db, `rooms/${id}/players/${user.id}`));
      }
      navigate('/');
   };
 
   const handlePlayAgain = () => {
      playClickSound();
-     if (results.length > 0 && results[0].id === user.id) {
-        remove(ref(db, `rooms/${id}`));
+     const isHost = results.length > 0 && results[0].id === user.id;
+     if (isHost) {
+        if (isDiscord) fetch(`${DB_REST_URL}/rooms/${id}.json`, { method: 'DELETE' });
+        else remove(ref(db, `rooms/${id}`));
      } else {
-        remove(ref(db, `rooms/${id}/players/${user.id}`));
+        if (isDiscord) fetch(`${DB_REST_URL}/rooms/${id}/players/${user.id}.json`, { method: 'DELETE' });
+        else remove(ref(db, `rooms/${id}/players/${user.id}`));
      }
      navigate('/', { state: { autoPlay: true } });
   };
@@ -137,7 +158,7 @@ const Result = () => {
         <div style={{ display: 'flex', gap: '20px', justifyContent: 'center' }}>
           <button className="pixel-button" onClick={handleLeave}>Back to Lobby</button>
           {!isPrivate && (
-            <button className="pixel-button" onClick={handlePlayAgain} style={{ backgroundColor: '#ff3333' }}>
+            <button className="pixel-button" onClick={handlePlayAgain} style={{ backgroundColor: '#33cc33' }}>
               Play Again
             </button>
           )}
