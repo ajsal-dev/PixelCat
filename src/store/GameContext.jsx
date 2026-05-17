@@ -35,11 +35,11 @@ export const GameProvider = ({ children }) => {
   const [discordAuthorized, setDiscordAuthorized] = useState(() => {
     const saved = localStorage.getItem('pixelCatUser');
     if (saved) {
-       try {
-         const parsed = JSON.parse(saved);
-         if (parsed.id === '123' || (typeof parsed.id === 'string' && parsed.id.startsWith('user_'))) return false;
-         return true;
-       } catch(e) { return false; }
+      try {
+        const parsed = JSON.parse(saved);
+        if (parsed.id === '123' || (typeof parsed.id === 'string' && parsed.id.startsWith('user_'))) return false;
+        return true;
+      } catch (e) { return false; }
     }
     return false;
   });
@@ -138,13 +138,13 @@ export const GameProvider = ({ children }) => {
     const redirectUri = encodeURIComponent('https://pixelcatgame.vercel.app');
     // Pass the loginSessionId in the state parameter
     const oauthUrl = `https://discord.com/api/oauth2/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=token&scope=identify&state=${loginSessionId}`;
-    
+
     // If we are in the Discord SDK (Activity), window.location.href won't work properly
     // We must use Discord's native command to open external links, as window.open is blocked
     if (discordSdk && discordSdk.channelId) {
-       discordSdk.commands.openExternalLink({ url: oauthUrl });
+      discordSdk.commands.openExternalLink({ url: oauthUrl });
     } else {
-       window.location.href = oauthUrl;
+      window.location.href = oauthUrl;
     }
   };
 
@@ -175,7 +175,8 @@ export const GameProvider = ({ children }) => {
             if (stateParam && db) {
               await set(dbRef(db, `auth_sessions/${stateParam}`), userData);
               // Inform user if they are in an external browser window
-              alert("Login successful! You can close this window and return to Discord.");
+              document.body.innerHTML = "<div style='background:#1a1a2e;color:white;display:flex;justify-content:center;align-items:center;height:100vh;flex-direction:column;font-family:sans-serif;'><h1>Login Successful!</h1><p>You can safely close this tab and return to Discord.</p></div>";
+              setTimeout(() => window.close(), 1000);
             }
           })
           .catch(err => console.error("Failed to fetch Discord user:", err));
@@ -192,14 +193,14 @@ export const GameProvider = ({ children }) => {
           // We are in Discord! Wait for the external browser login to complete
           const sessionRef = dbRef(db, `auth_sessions/${loginSessionId}`);
           onValue(sessionRef, (snapshot) => {
-             if (snapshot.exists()) {
-                const remoteUser = snapshot.val();
-                setUser(remoteUser);
-                localStorage.setItem('pixelCatUser', JSON.stringify(remoteUser));
-                setDiscordAuthorized(true);
-                // Clean up session
-                set(sessionRef, null);
-             }
+            if (snapshot.exists()) {
+              const remoteUser = snapshot.val();
+              setUser(remoteUser);
+              localStorage.setItem('pixelCatUser', JSON.stringify(remoteUser));
+              setDiscordAuthorized(true);
+              // Clean up session
+              set(sessionRef, null);
+            }
           });
         } catch (e) {
           console.log('Not running in Discord iframe or embedded setup failed.');
@@ -210,8 +211,8 @@ export const GameProvider = ({ children }) => {
   }, [loginSessionId]);
 
   const closeError = () => {
-     setGlobalError('');
-     window.location.href = '/';
+    setGlobalError('');
+    window.location.href = '/';
   };
 
   return (
