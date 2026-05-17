@@ -12,7 +12,7 @@ import { ref, get, set } from 'firebase/database';
 const Lobby = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, playClickSound, startMusic, discordAuthorized, loginWithDiscordWeb, logout } = useGame();
+  const { user, playClickSound, startMusic, discordAuthorized, loginWithDiscordWeb, logout, discordSdk } = useGame();
   const [showLeaderboard, setShowLeaderboard] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showInfo, setShowInfo] = useState(false);
@@ -171,6 +171,55 @@ const Lobby = () => {
     setShowCreateModal(false);
     navigate(`/room/${roomId}`);
   };
+
+  if (isDiscord) {
+    const handleOpenWebsite = (e) => {
+      e.preventDefault();
+      playClickSound();
+      const targetUrl = 'https://pixelcatgame.vercel.app';
+      if (discordSdk && discordSdk.channelId) {
+        discordSdk.ready().then(() => {
+          discordSdk.commands.openExternalLink({ url: targetUrl });
+        });
+      } else {
+        window.open(targetUrl, '_blank');
+      }
+    };
+
+    return (
+      <div className="lobby-content bg-lobby" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', padding: '20px', textAlign: 'center', color: '#fff' }}>
+        <img src="/assets/logobgremoved.png" alt="Pixel Cat Logo" className="logo-img non-selectable-img" style={{ maxWidth: '160px', marginBottom: '15px' }} />
+        
+        <div className="pixel-modal" style={{ maxWidth: '450px', background: 'rgba(20, 20, 25, 0.95)', border: '4px solid #fff', borderRadius: '12px', padding: '25px', boxShadow: '0 0 20px rgba(0, 0, 0, 0.8)' }}>
+          <h2 className="pixel-modal-title" style={{ fontSize: '24px', color: '#ffcc00', textShadow: '2px 2px #000', marginBottom: '15px', textTransform: 'uppercase' }}>
+            Activity Under Development
+          </h2>
+          
+          <img src="/assets/underdevelopment.gif" alt="Under Construction" className="non-selectable-img" style={{ maxWidth: '180px', borderRadius: '8px', border: '3px solid #ffcc00', marginBottom: '20px', background: '#222', padding: '5px' }} />
+          
+          <p style={{ fontSize: '15px', color: '#ddd', lineHeight: '1.6', marginBottom: '25px' }}>
+            We're currently optimizing the real-time drawing mechanics for Discord Activities! Due to strict Content Security Policy (CSP) rules, multiplayer servers are still being fine-tuned inside the app.
+            <br /><br />
+            <strong>However, you can play the full, flawless, fully-featured multiplayer version of Pixel Cat right now in your default web browser!</strong>
+          </p>
+          
+          <button 
+            className="pixel-button" 
+            onClick={handleOpenWebsite}
+            style={{ 
+              fontSize: '18px', 
+              padding: '12px 24px', 
+              backgroundColor: '#33cc33', 
+              boxShadow: '0 4px #1b7a1b',
+              cursor: 'pointer'
+            }}
+          >
+            Play In Browser
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="lobby-content bg-lobby">
