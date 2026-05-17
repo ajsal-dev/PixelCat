@@ -257,7 +257,8 @@ export const GameProvider = ({ children }) => {
       playClickSound, playSound, startMusic, stopMusic,
       room, setRoom,
       discordAuthorized, loginWithDiscordWeb, logout,
-      globalError, setGlobalError, getServerTime
+      globalError, setGlobalError, getServerTime,
+      discordSdk
     }}>
       {children}
       {globalError && (
