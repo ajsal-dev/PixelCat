@@ -41,15 +41,41 @@ const Lobby = () => {
     }
   }, [location.state, discordAuthorized, navigate]);
 
+  const isDiscord = discordAuthorized || sessionStorage.getItem('isDiscordActivity') === 'true';
+  const DB_REST_URL = 'https://pixelcat-ba8e8-default-rtdb.asia-southeast1.firebasedatabase.app';
+
+  const fetchRoomsREST = async () => {
+    const res = await fetch(`${DB_REST_URL}/rooms.json`);
+    return await res.json();
+  };
+
+  const fetchRoomREST = async (roomId) => {
+    const res = await fetch(`${DB_REST_URL}/rooms/${roomId}.json`);
+    return await res.json();
+  };
+
+  const createRoomREST = async (roomId, roomData) => {
+    await fetch(`${DB_REST_URL}/rooms/${roomId}/settings.json`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(roomData)
+    });
+  };
+
   const handlePlay = async () => {
     playClickSound();
 
     try {
       // Check for an available room
-      const roomsRef = ref(db, 'rooms');
-      const snapshot = await get(roomsRef);
-      if (snapshot.exists()) {
-        const rooms = snapshot.val();
+      let rooms = null;
+      if (isDiscord) {
+        rooms = await fetchRoomsREST();
+      } else {
+        const snapshot = await get(ref(db, 'rooms'));
+        if (snapshot.exists()) rooms = snapshot.val();
+      }
+
+      if (rooms) {
         for (const [roomId, roomData] of Object.entries(rooms)) {
           if (roomData.status !== 'started' && (!roomData.settings || !roomData.settings.isPrivate)) {
             const playersCount = roomData.players ? Object.keys(roomData.players).length : 0;
@@ -63,7 +89,11 @@ const Lobby = () => {
 
       // No available room, create a public one
       const roomId = Math.random().toString(36).substring(2, 8).toUpperCase();
-      await set(ref(db, `rooms/${roomId}/settings`), { isPrivate: false });
+      if (isDiscord) {
+        await createRoomREST(roomId, { isPrivate: false });
+      } else {
+        await set(ref(db, `rooms/${roomId}/settings`), { isPrivate: false });
+      }
       navigate(`/room/${roomId}`);
     } catch (error) {
       console.error("Firebase Play Error:", error);
@@ -83,15 +113,21 @@ const Lobby = () => {
     playClickSound();
 
     const targetRoom = pendingJoinRoomId || roomId;
-    const roomRef = ref(db, `rooms/${targetRoom}`);
-    const snapshot = await get(roomRef);
+    
+    let roomData = null;
+    if (isDiscord) {
+      roomData = await fetchRoomREST(targetRoom);
+    } else {
+      const roomRef = ref(db, `rooms/${targetRoom}`);
+      const snapshot = await get(roomRef);
+      if (snapshot.exists()) roomData = snapshot.val();
+    }
 
-    if (!snapshot.exists()) {
+    if (!roomData) {
       setJoinErrorMsg("Room not found! Please check the code.");
       return;
     }
 
-    const roomData = snapshot.val();
     const isPrivate = roomData.settings && roomData.settings.isPrivate;
 
     if (isPrivate && !joinPasswordRequired) {
@@ -126,7 +162,12 @@ const Lobby = () => {
       roomData.password = password;
     }
 
-    await set(ref(db, `rooms/${roomId}/settings`), roomData);
+    if (isDiscord) {
+      await createRoomREST(roomId, roomData);
+    } else {
+      await set(ref(db, `rooms/${roomId}/settings`), roomData);
+    }
+    
     setShowCreateModal(false);
     navigate(`/room/${roomId}`);
   };
