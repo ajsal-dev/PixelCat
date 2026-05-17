@@ -7,65 +7,58 @@ import { ref, onValue, set, remove, onDisconnect, get } from 'firebase/database'
 const Room = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { user, playClickSound, getServerTime } = useGame();
+  const { user, playClickSound } = useGame();
   
   const [players, setPlayers] = useState([]);
   const [timeLeft, setTimeLeft] = useState(60);
   const [roomSettings, setRoomSettings] = useState(null);
 
-  const isDiscord = sessionStorage.getItem('isDiscordActivity') === 'true';
-  const DB_REST_URL = 'https://pixelcat-ba8e8-default-rtdb.asia-southeast1.firebasedatabase.app';
-
   useEffect(() => {
     if (!db || !user.id || user.id === '1') return;
 
-    const playerData = { id: user.id, name: user.name, avatar: user.avatar };
+    const roomRef = ref(db, `rooms/${id}/players/${user.id}`);
+    const gameStartRef = ref(db, `rooms/${id}/status`);
+    const startTimeRef = ref(db, `rooms/${id}/startTime`);
+    const settingsRef = ref(db, `rooms/${id}/settings`);
     
-    if (isDiscord) {
-      fetch(`${DB_REST_URL}/rooms/${id}/players/${user.id}.json`, {
-        method: 'PUT',
-        body: JSON.stringify(playerData)
-      });
-    } else {
-      const roomRef = ref(db, `rooms/${id}/players/${user.id}`);
-      set(roomRef, playerData);
-      onDisconnect(roomRef).remove();
-    }
+    // Add self to room
+    set(roomRef, {
+      id: user.id,
+      name: user.name,
+      avatar: user.avatar
+    });
+    
+    onDisconnect(roomRef).remove();
 
-    let pollInterval;
-    let unsubscribePlayers, unsubscribeStatus, unsubscribeSettings;
+    const playersRef = ref(db, `rooms/${id}/players`);
+    const unsubscribePlayers = onValue(playersRef, (snapshot) => {
+      if (snapshot.exists()) {
+        const data = snapshot.val();
+        setPlayers(Object.values(data));
+      } else {
+        setPlayers([]);
+      }
+    });
 
-    if (isDiscord) {
-      pollInterval = setInterval(async () => {
-        try {
-          const res = await fetch(`${DB_REST_URL}/rooms/${id}.json`);
-          const data = await res.json();
-          if (data) {
-            setPlayers(data.players ? Object.values(data.players) : []);
-            if (data.status === 'started') navigate(`/game/${id}`);
-            if (data.settings) setRoomSettings(data.settings);
-          } else {
-            setPlayers([]);
-          }
-        } catch (e) { console.error(e); }
-      }, 1500);
-    } else {
-      unsubscribePlayers = onValue(ref(db, `rooms/${id}/players`), (snapshot) => {
-        setPlayers(snapshot.exists() ? Object.values(snapshot.val()) : []);
-      });
-      unsubscribeStatus = onValue(ref(db, `rooms/${id}/status`), (snapshot) => {
-        if (snapshot.exists() && snapshot.val() === 'started') navigate(`/game/${id}`);
-      });
-      unsubscribeSettings = onValue(ref(db, `rooms/${id}/settings`), (snapshot) => {
-        if (snapshot.exists()) setRoomSettings(snapshot.val());
-      });
-    }
+    const unsubscribeStatus = onValue(gameStartRef, (snapshot) => {
+      if (snapshot.exists() && snapshot.val() === 'started') {
+        navigate(`/game/${id}`);
+      }
+    });
+
+    const unsubscribeSettings = onValue(settingsRef, (snapshot) => {
+      if (snapshot.exists()) {
+        setRoomSettings(snapshot.val());
+      }
+    });
 
     return () => {
-      if (pollInterval) clearInterval(pollInterval);
-      if (unsubscribePlayers) unsubscribePlayers();
-      if (unsubscribeStatus) unsubscribeStatus();
-      if (unsubscribeSettings) unsubscribeSettings();
+      // We purposefully DO NOT remove the player here, because navigating
+      // to the Game or Result page unmounts this component. 
+      // onDisconnect handles closing the tab.
+      unsubscribePlayers();
+      unsubscribeStatus();
+      unsubscribeSettings();
     };
   }, [id, user.id, navigate]);
 
@@ -73,43 +66,21 @@ const Room = () => {
   useEffect(() => {
     const isHost = players.length > 0 && players[0].id === user.id;
     if (isHost) {
-       if (isDiscord) {
-          fetch(`${DB_REST_URL}/rooms/${id}/startTime.json`).then(r => r.json()).then(start => {
-             if (start === null) {
-                fetch(`${DB_REST_URL}/rooms/${id}/startTime.json`, { method: 'PUT', body: JSON.stringify(getServerTime()) });
-             }
-          });
-       } else {
-          const startTimeRef = ref(db, `rooms/${id}/startTime`);
-          get(startTimeRef).then(snap => {
-             if (!snap.exists()) set(startTimeRef, getServerTime());
-          });
-       }
-    }
-  }, [players, id, user.id, getServerTime, isDiscord]);
-
-  const startGameAsHost = async () => {
-     const prompts = [
-       { text: 'A Pixel Cat', time: 60 }, { text: 'A Magic Wand', time: 60 },
-       { text: 'Space Station', time: 120 }, { text: 'A Cute Dog', time: 60 },
-       { text: 'Cyberpunk City', time: 120 }, { text: 'A Treasure Chest', time: 60 },
-       { text: 'A Beach Side', time: 120 }, { text: 'A Sleeping Dragon', time: 120 },
-       { text: 'A Flying Car', time: 60 }, { text: 'Pixel Heart', time: 60 }
-     ];
-     const selectedPrompt = prompts[Math.floor(Math.random() * prompts.length)];
-     
-     if (isDiscord) {
-       await fetch(`${DB_REST_URL}/rooms/${id}.json`, {
-         method: 'PATCH',
-         headers: { 'Content-Type': 'application/json' },
-         body: JSON.stringify({ prompt: selectedPrompt.text, timeLimit: selectedPrompt.time, status: 'started', gameStartTime: getServerTime() })
+       const startTimeRef = ref(db, `rooms/${id}/startTime`);
+       get(startTimeRef).then(snap => {
+          if (!snap.exists()) {
+             set(startTimeRef, Date.now());
+          }
        });
-     } else {
-       set(ref(db, `rooms/${id}/prompt`), selectedPrompt.text);
-       set(ref(db, `rooms/${id}/timeLimit`), selectedPrompt.time);
-       set(ref(db, `rooms/${id}/status`), 'started');
-       set(ref(db, `rooms/${id}/gameStartTime`), getServerTime());
-     }
+    }
+  }, [players, id, user.id]);
+
+  const startGameAsHost = () => {
+     const prompts = ['A Pixel Cat', 'A Magic Wand', 'Space Station', 'A Cute Dog', 'Cyberpunk City', 'A Treasure Chest', 'A Sleeping Dragon', 'A Flying Car', 'Pixel Heart'];
+     const selectedPrompt = prompts[Math.floor(Math.random() * prompts.length)];
+     set(ref(db, `rooms/${id}/prompt`), selectedPrompt);
+     set(ref(db, `rooms/${id}/status`), 'started');
+     set(ref(db, `rooms/${id}/gameStartTime`), Date.now());
   };
 
   useEffect(() => {
@@ -120,43 +91,33 @@ const Room = () => {
       return;
     }
 
-    const timer = setInterval(async () => {
-      let start = null;
-      if (isDiscord) {
-         try {
-           start = await fetch(`${DB_REST_URL}/rooms/${id}/startTime.json`).then(r => r.json());
-         } catch (e) {}
-      } else {
-         const snap = await get(ref(db, `rooms/${id}/startTime`));
-         if (snap.exists()) start = snap.val();
-      }
-
-      if (start !== null) {
-        const elapsed = Math.floor((getServerTime() - start) / 1000);
-        const remaining = 60 - elapsed;
-        
-        if (remaining <= 0) {
-           clearInterval(timer);
-           if (isHost) {
-             if (players.length <= 1) {
-               if (isDiscord) fetch(`${DB_REST_URL}/rooms/${id}.json`, { method: 'DELETE' });
-               else remove(ref(db, `rooms/${id}`));
-               navigate('/');
-             } else {
-               startGameAsHost();
-             }
-           }
-           setTimeLeft(0);
-        } else if (remaining > 60) {
-           setTimeLeft(60);
-        } else {
-           setTimeLeft(remaining);
-        }
-      }
+    const timer = setInterval(() => {
+      get(ref(db, `rooms/${id}/startTime`)).then(snapshot => {
+         if (snapshot.exists()) {
+            const start = snapshot.val();
+            const elapsed = Math.floor((Date.now() - start) / 1000);
+            const remaining = 60 - elapsed;
+            
+            if (remaining <= 0) {
+               clearInterval(timer);
+               if (isHost) {
+                 if (players.length <= 1) {
+                   remove(ref(db, `rooms/${id}`));
+                   navigate('/');
+                 } else {
+                   startGameAsHost();
+                 }
+               }
+               setTimeLeft(0);
+            } else {
+               setTimeLeft(remaining);
+            }
+         }
+      });
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [players, navigate, id, user.id, getServerTime, isDiscord]);
+  }, [players, navigate, id, user.id]);
 
   return (
     <div className="bg-game non-selectable" style={{ height: '100vh', width: '100vw', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
