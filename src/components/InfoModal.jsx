@@ -1,6 +1,19 @@
 import React from 'react';
+import { useGame } from '../store/GameContext';
 
 const InfoModal = ({ onClose }) => {
+  const { discordSdk, playClickSound } = useGame();
+
+  const handleLinkClick = (e, url) => {
+    e.preventDefault();
+    playClickSound();
+    if (discordSdk && discordSdk.channelId) {
+      discordSdk.commands.openExternalLink({ url });
+    } else {
+      window.open(url, '_blank');
+    }
+  };
+
   return (
     <div className="modal-overlay">
       <div className="pixel-modal" style={{ maxWidth: '400px', textAlign: 'center' }}>
@@ -14,12 +27,20 @@ const InfoModal = ({ onClose }) => {
           
           <div style={{ marginTop: '20px', borderTop: '2px solid #333', paddingTop: '15px' }}>
             <h3 style={{ color: '#ffcc00', marginBottom: '10px' }}>Developer</h3>
-            <p>Created by the Ajsal.</p>
+            <p>
+              Created by{' '}
+              <a 
+                href="https://ajsal.vercel.app" 
+                onClick={(e) => handleLinkClick(e, 'https://ajsal.vercel.app')}
+                style={{ color: '#66ccff', textDecoration: 'underline', cursor: 'pointer' }}
+              >
+                Ajsal
+              </a>.
+            </p>
             <a 
               href="https://pixelcatgame.vercel.app" 
-              target="_blank" 
-              rel="noopener noreferrer"
-              style={{ color: '#66ccff', textDecoration: 'underline', display: 'block', marginTop: '10px' }}
+              onClick={(e) => handleLinkClick(e, 'https://pixelcatgame.vercel.app')}
+              style={{ color: '#66ccff', textDecoration: 'underline', display: 'block', marginTop: '10px', cursor: 'pointer' }}
             >
               Official Website
             </a>
