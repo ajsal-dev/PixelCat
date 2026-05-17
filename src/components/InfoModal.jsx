@@ -30,8 +30,8 @@ const InfoModal = ({ onClose }) => {
             <p>
               Created by{' '}
               <a 
-                href="discord.gg/thenga" 
-                onClick={(e) => handleLinkClick(e, 'discord.gg/thenga')}
+                href="https://discord.gg/thenga" 
+                onClick={(e) => handleLinkClick(e, 'https://discord.gg/thenga')}
                 style={{ color: '#66ccff', textDecoration: 'underline', cursor: 'pointer' }}
               >
                 Thenga Kola
