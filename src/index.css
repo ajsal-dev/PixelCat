@@ -288,19 +288,20 @@ body.discord-activity .app-container {
 }
 
 body.discord-activity .lobby-content {
-  height: max-content;
-  min-height: 100vh;
-  padding-top: 20px;
-  padding-bottom: 50px;
-  justify-content: flex-start;
+  height: 100vh;
+  padding-top: 10px;
+  padding-bottom: 20px;
+  justify-content: center;
+  gap: 10px;
 }
 
 body.discord-activity .logo-img {
-  max-width: 280px;
+  max-width: 200px;
+  margin-bottom: 10px;
 }
 
 body.discord-activity .pixel-button {
-  font-size: 18px;
+  font-size: 16px;
   padding: 8px 16px;
 }
 
