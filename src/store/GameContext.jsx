@@ -162,6 +162,8 @@ export const GameProvider = ({ children }) => {
       const stateParam = fragment.get('state');
 
       if (accessToken) {
+        // Immediately block the game from rendering in the external browser
+        document.body.innerHTML = "<div style='background:#1a1a2e;color:white;display:flex;justify-content:center;align-items:center;height:100vh;flex-direction:column;font-family:sans-serif;'><h1 id='auth-status'>Authenticating... Please wait.</h1></div>";
         window.history.replaceState(null, null, window.location.pathname);
 
         fetch('https://discord.com/api/users/@me', {
@@ -170,16 +172,25 @@ export const GameProvider = ({ children }) => {
           .then(res => res.json())
           .then(async data => {
             const userData = await saveUserToFirebase(data);
-            // If a state (session ID) was passed, write the user data to Firebase 
-            // so the waiting Discord Activity can pick it up
             if (stateParam && db) {
-              await set(dbRef(db, `auth_sessions/${stateParam}`), userData);
-              // Inform user if they are in an external browser window
-              document.body.innerHTML = "<div style='background:#1a1a2e;color:white;display:flex;justify-content:center;align-items:center;height:100vh;flex-direction:column;font-family:sans-serif;'><h1>Login Successful!</h1><p>You can safely close this tab and return to Discord.</p></div>";
-              setTimeout(() => window.close(), 1000);
+              try {
+                await set(dbRef(db, `auth_sessions/${stateParam}`), userData);
+              } catch (err) {
+                console.error("Failed to sync auth session to Firebase:", err);
+              }
+              const statusEl = document.getElementById('auth-status');
+              if (statusEl) {
+                statusEl.innerHTML = "Login Successful!<br/><span style='font-size:18px;font-weight:normal;color:#ccc;'>You can safely close this tab and return to Discord.</span>";
+              }
+              setTimeout(() => window.close(), 1500);
+            } else {
+              window.location.reload();
             }
           })
-          .catch(err => console.error("Failed to fetch Discord user:", err));
+          .catch(err => {
+            console.error("Failed to fetch Discord user:", err);
+            document.body.innerHTML = "<div style='color:white;background:red;padding:20px;'>Authentication Failed. Please return to Discord.</div>";
+          });
         return;
       }
     }
