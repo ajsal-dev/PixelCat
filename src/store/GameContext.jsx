@@ -202,17 +202,23 @@ export const GameProvider = ({ children }) => {
           await discordSdk.ready();
           document.body.classList.add('discord-activity');
           // We are in Discord! Wait for the external browser login to complete
-          const sessionRef = dbRef(db, `auth_sessions/${loginSessionId}`);
-          onValue(sessionRef, (snapshot) => {
-            if (snapshot.exists()) {
-              const remoteUser = snapshot.val();
-              setUser(remoteUser);
-              localStorage.setItem('pixelCatUser', JSON.stringify(remoteUser));
-              setDiscordAuthorized(true);
-              // Clean up session
-              set(sessionRef, null);
-            }
-          });
+          // Instead of relying on RTDB sockets which can drop over proxies, we explicitly poll the REST API
+          const checkSession = setInterval(async () => {
+             try {
+                const res = await fetch(`https://pixelcat-ba8e8-default-rtdb.asia-southeast1.firebasedatabase.app/auth_sessions/${loginSessionId}.json`);
+                if (res.ok) {
+                   const remoteUser = await res.json();
+                   if (remoteUser && remoteUser.id) {
+                      setUser(remoteUser);
+                      localStorage.setItem('pixelCatUser', JSON.stringify(remoteUser));
+                      setDiscordAuthorized(true);
+                      clearInterval(checkSession);
+                      // Clean up session via REST
+                      fetch(`https://pixelcat-ba8e8-default-rtdb.asia-southeast1.firebasedatabase.app/auth_sessions/${loginSessionId}.json`, { method: 'DELETE' });
+                   }
+                }
+             } catch(e) {}
+          }, 3000);
         } catch (e) {
           console.log('Not running in Discord iframe or embedded setup failed.');
         }
