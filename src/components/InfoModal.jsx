@@ -30,19 +30,19 @@ const InfoModal = ({ onClose }) => {
             <p>
               Created by{' '}
               <a 
-                href="https://ajsal.vercel.app" 
-                onClick={(e) => handleLinkClick(e, 'https://ajsal.vercel.app')}
+                href="discord.gg/thenga" 
+                onClick={(e) => handleLinkClick(e, 'discord.gg/thenga')}
                 style={{ color: '#66ccff', textDecoration: 'underline', cursor: 'pointer' }}
               >
-                Ajsal
+                Thenga Kola
               </a>.
             </p>
             <a 
-              href="https://pixelcatgame.vercel.app" 
-              onClick={(e) => handleLinkClick(e, 'https://pixelcatgame.vercel.app')}
+              href="https://thengakola.fun" 
+              onClick={(e) => handleLinkClick(e, 'https://thengakola.fun')}
               style={{ color: '#66ccff', textDecoration: 'underline', display: 'block', marginTop: '10px', cursor: 'pointer' }}
             >
-              Official Website
+              Thenga Kola Official Website
             </a>
           </div>
         </div>
