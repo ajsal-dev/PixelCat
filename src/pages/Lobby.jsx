@@ -136,6 +136,7 @@ const Lobby = () => {
   if (isDiscord) {
     const handleOpenWebsite = (e) => {
       e.preventDefault();
+      playClickSound();
       const targetUrl = 'https://pixelcat.thengakola.fun';
       if (discordSdk && discordSdk.channelId) {
         discordSdk.ready().then(() => {
