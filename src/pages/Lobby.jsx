@@ -148,12 +148,10 @@ const Lobby = () => {
     };
 
     return (
-      <div className="lobby-content bg-lobby" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', padding: '20px', textAlign: 'center', color: '#fff' }}>
-        <img src="/assets/logobgremoved.png" alt="Pixel Cat Logo" className="logo-img non-selectable-img" style={{ maxWidth: '160px', marginBottom: '15px' }} />
         
         <div className="pixel-modal" style={{ maxWidth: '450px', background: 'rgba(20, 20, 25, 0.95)', border: '4px solid #fff', borderRadius: '12px', padding: '25px', boxShadow: '0 0 20px rgba(0, 0, 0, 0.8)' }}>
           <h2 className="pixel-modal-title" style={{ fontSize: '24px', color: '#ffcc00', textShadow: '2px 2px #000', marginBottom: '15px', textTransform: 'uppercase' }}>
-            Activity Under Development
+            Activity Unavailable
           </h2>
           
           <img src="/assets/underdevelopment.gif" alt="Under Construction" className="non-selectable-img" style={{ maxWidth: '180px', borderRadius: '8px', border: '3px solid #ffcc00', marginBottom: '20px', background: '#222', padding: '5px' }} />
