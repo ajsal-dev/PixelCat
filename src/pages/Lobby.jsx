@@ -136,8 +136,7 @@ const Lobby = () => {
   if (isDiscord) {
     const handleOpenWebsite = (e) => {
       e.preventDefault();
-      playClickSound();
-      const targetUrl = 'https://pixelcatgame.vercel.app';
+      const targetUrl = 'https://pixelcat.thengakola.fun';
       if (discordSdk && discordSdk.channelId) {
         discordSdk.ready().then(() => {
           discordSdk.commands.openExternalLink({ url: targetUrl });
