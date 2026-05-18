@@ -24,6 +24,9 @@ const Lobby = () => {
   const [pendingJoinRoomId, setPendingJoinRoomId] = useState('');
 
   useEffect(() => {
+    const isDiscord = sessionStorage.getItem('isDiscordActivity') === 'true';
+    if (isDiscord) return;
+
     // Try to start music immediately if they've returned from a game
     startMusic();
     
@@ -137,7 +140,7 @@ const Lobby = () => {
     const handleOpenWebsite = (e) => {
       e.preventDefault();
       playClickSound();
-      const targetUrl = 'https://pixelcat.thengakola.fun';
+      const targetUrl = 'https://pixelcatgame.vercel.app';
       if (discordSdk && discordSdk.channelId) {
         discordSdk.ready().then(() => {
           discordSdk.commands.openExternalLink({ url: targetUrl });
@@ -148,10 +151,10 @@ const Lobby = () => {
     };
 
     return (
-        
+      <div className="lobby-content bg-lobby" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', padding: '20px', textAlign: 'center', color: '#fff' }}>
         <div className="pixel-modal" style={{ maxWidth: '450px', background: 'rgba(20, 20, 25, 0.95)', border: '4px solid #fff', borderRadius: '12px', padding: '25px', boxShadow: '0 0 20px rgba(0, 0, 0, 0.8)' }}>
           <h2 className="pixel-modal-title" style={{ fontSize: '24px', color: '#ffcc00', textShadow: '2px 2px #000', marginBottom: '15px', textTransform: 'uppercase' }}>
-            Activity Unavailable
+            Activity Under Development
           </h2>
           
           <img src="/assets/underdevelopment.gif" alt="Under Construction" className="non-selectable-img" style={{ maxWidth: '180px', borderRadius: '8px', border: '3px solid #ffcc00', marginBottom: '20px', background: '#222', padding: '5px' }} />
