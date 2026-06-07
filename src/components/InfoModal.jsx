@@ -30,11 +30,11 @@ const InfoModal = ({ onClose }) => {
             <p>
               Created by{' '}
               <a 
-                href="https://discord.gg/thenga" 
-                onClick={(e) => handleLinkClick(e, 'https://discord.gg/thenga')}
+                href="https://ajsal.vercel.app" 
+                onClick={(e) => handleLinkClick(e, 'https://ajsal.vercel.app')}
                 style={{ color: '#66ccff', textDecoration: 'underline', cursor: 'pointer' }}
               >
-                Thenga Kola
+                Ajsal
               </a>.
             </p>
             <a 
@@ -42,7 +42,7 @@ const InfoModal = ({ onClose }) => {
               onClick={(e) => handleLinkClick(e, 'https://thengakola.fun')}
               style={{ color: '#66ccff', textDecoration: 'underline', display: 'block', marginTop: '10px', cursor: 'pointer' }}
             >
-              Thenga Kola Official Website
+              From Thenga Kola Discord server 
             </a>
           </div>
         </div>
