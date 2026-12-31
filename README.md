@@ -1,66 +1,62 @@
 # <p align="center">PixelCat</p>
 
 <p align="center">
-  <strong>Draw. Guess. Rate. Laugh. Repeat.</strong>
+  <strong>Draw. Rate. Win.</strong>
 </p>
 
 <p align="center">
-  A chaotic real-time multiplayer pixel drawing party game built for friends and Discord communities.
+  A multiplayer pixel-art drawing game: join a room, draw the prompt, rate the art, and see who wins.
 </p>
 
 <p align="center">
-  <a href="https://pixelcatgame.vercel.app"><strong>Play the live demo</strong></a>
+  <a href="https://pixelcatgame.vercel.app"><strong>Play PixelCat</strong></a>
   ·
-  <a href="#-quick-start"><strong>Setup guide</strong></a>
+  <a href="#-run-your-own-game"><strong>Run your own game</strong></a>
   ·
   <a href="#-license"><strong>MIT License</strong></a>
 </p>
 
 <p align="center">
-  <img src="https://pixelcatgame.vercel.app/assets/Logo.png" alt="PixelCat logo" width="220" />
+  <img src="https://pixelcatgame.vercel.app/assets/logo.png" alt="PixelCat logo" width="220" />
 </p>
 
 ---
 
-## 🎮 About the game
+## 🎮 How it works
 
-PixelCat is a multiplayer drawing party game where players receive prompts, create pixel art, review other drawings, and compete for stars and leaderboard positions.
+1. Sign in with Discord in your web browser.
+2. Choose **Play** to join an available public room, **Join** to enter a room code, or **Create** to start a public or password-protected room.
+3. Wait in the room lobby. The game begins when the 60-second lobby timer ends, or when the room reaches 10 players. A room with only its host is removed when the timer expires.
+4. Draw the displayed prompt on the pixel grid before the 60-second drawing timer runs out.
+5. Review each submitted drawing. Players can give other players' work a one-to-five-star rating; you cannot rate your own drawing. Each drawing gets a 10-second review window.
+6. Check the round results. Scores are added to the player's saved star total; public rooms can play again.
 
-- Create or join public and password-protected private rooms
-- Draw on a responsive pixel-art canvas
-- Submit drawings before the timer ends
-- Review and rate other players' work
-- Track stars and leaderboard rankings
-- Login with Discord OAuth
-- Fork and host your own private multiplayer game
+## ✨ What is included
 
-## ✨ Features
+- A React single-page game with lobby, room, drawing, review, and results screens
+- Public matchmaking and rooms you can create or join by code
+- Optional password prompt for private rooms
+- A grid-based drawing canvas with pencil, eraser, preset colors, and custom color selection
+- Discord OAuth login in the browser
+- Firebase Realtime Database for rooms, players, drawings, votes, and game timing
+- Firebase Firestore for player profiles, cumulative stars, and the global top-20 leaderboard
+- Lobby music, sound effects, and volume controls
 
-- Real-time multiplayer rooms with Firebase Realtime Database
-- Firestore-backed player profiles and leaderboard data
-- Public and private rooms with optional passwords
-- Animated lobby, game, review, and results screens
-- Music and sound controls
-- Browser-based Discord OAuth login
-- Responsive desktop and mobile interface
+> PixelCat is a browser game. The current setup uses Discord for login; it does not require or configure a Discord Activity.
 
-## 🧰 Tech stack
+## 🧰 Built with
 
-| Technology | Purpose |
-|---|---|
-| React 19 | User interface |
-| Vite | Development and production builds |
-| React Router | Application routing |
-| Firebase Realtime Database | Multiplayer room state |
-| Firebase Firestore | Player profiles and leaderboard data |
-| Discord OAuth | Browser login |
-| Lucide React | Interface icons |
+- React 19 and Vite
+- React Router
+- Firebase Realtime Database and Firestore
+- Discord OAuth 2.0
+- Lucide React
 
-## 🚀 Quick start
+## 🚀 Run your own game
 
-### 1. Fork the repository
+### 1. Fork and install
 
-Create your own fork, then clone it locally:
+Fork this repository on GitHub, then clone your fork:
 
 ```bash
 git clone https://github.com/YOUR_USERNAME/PixelCat.git
@@ -68,121 +64,105 @@ cd PixelCat
 npm install
 ```
 
-### 2. Create a Firebase project
+### 2. Create and configure Firebase
 
-1. Open the [Firebase Console](https://console.firebase.google.com/).
-2. Create a new project.
-3. Add a Web app.
-4. Enable **Realtime Database**.
-5. Enable **Firestore Database**.
-6. Add your deployment domain under **Authentication → Settings → Authorized domains**.
-7. Configure least-privilege Realtime Database and Firestore rules.
+Create a Firebase project and register a **Web app**. Enable **Realtime Database** and **Cloud Firestore**. Choose database locations and configure security rules for your own deployment.
 
-Open `src/firebase.js` and replace every placeholder:
+In `src/firebase.js`, replace each `#add your firebase details` value with the corresponding value from your Firebase web app configuration:
 
 ```js
-apiKey: "#add your firebase details",
-authDomain: "#add your firebase details",
-databaseURL: "#add your firebase details",
-projectId: "#add your firebase details",
-storageBucket: "#add your firebase details",
-messagingSenderId: "#add your firebase details",
-appId: "#add your firebase details"
+const firebaseConfig = {
+  apiKey: "#add your firebase details",
+  authDomain: "#add your firebase details",
+  databaseURL: "#add your firebase details",
+  projectId: "#add your firebase details",
+  storageBucket: "#add your firebase details",
+  messagingSenderId: "#add your firebase details",
+  appId: "#add your firebase details"
+};
 ```
 
-> Firebase web configuration identifies your project. It is not a private service-account key. Never add Firebase Admin SDK credentials, service-account JSON, bot tokens, or client secrets to frontend code.
+This app reads and writes both the Realtime Database and Firestore directly from the browser. Configure rules deliberately before inviting players. Room passwords are part of the client-side room flow, not a substitute for Firebase authorization; do not store sensitive information in game data.
 
-### 3. Configure Discord login
+Firebase web-app configuration is intended for client applications. Never put a Firebase service-account JSON file, Admin SDK credential, or other private server key in this frontend project.
 
-1. Open the [Discord Developer Portal](https://discord.com/developers/applications).
-2. Create or select an application.
-3. Open **OAuth2** and copy the application's **Client ID**.
-4. Add your exact deployed URL as an OAuth2 redirect URL.
-5. Use the protocol and domain of the URL that hosts your game.
+### 3. Set up Discord OAuth login
 
-Create a local environment file:
+1. Create an application in the [Discord Developer Portal](https://discord.com/developers/applications).
+2. Copy its **Application ID / Client ID**.
+3. In the application's **OAuth2** settings, register the exact origin where PixelCat will run as a redirect URL. For local development, register `http://localhost:5173`; register your production origin too.
+4. Add your Client ID to a local `.env.local` file in the repository root:
 
-```env
-VITE_DISCORD_CLIENT_ID=YOUR_DISCORD_CLIENT_ID
-```
+   ```env
+   VITE_DISCORD_CLIENT_ID=YOUR_DISCORD_CLIENT_ID
+   ```
 
-The OAuth redirect currently uses `window.location.origin`, so the URL must exactly match a redirect URL registered with Discord and your hosting domain.
+The login code uses `window.location.origin` as the redirect URI. The registered URI must match the current origin exactly, including protocol and port. Vite loads `VITE_` variables into the browser bundle, so a Discord Client ID is public; never use a Discord client secret or bot token here. The repository's `.gitignore` ignores `*.local` files, including `.env.local`.
 
-For Vercel, add `VITE_DISCORD_CLIENT_ID` under **Project Settings → Environment Variables**, then redeploy.
-
-Do not put your Discord client secret or bot token in the source code or a `VITE_` environment variable.
-
-### 4. Run locally
+### 4. Start the development server
 
 ```bash
 npm run dev
 ```
 
-Open the local URL shown by Vite, usually `http://localhost:5173`.
+Open the local address printed by Vite (normally `http://localhost:5173`), then select **Login with Discord**.
 
-Sign in with Discord after configuring Firebase and Discord OAuth.
+## 🌍 Build and deploy
 
-## 🌐 Hosting
-
-PixelCat is a client-side Vite app and can be deployed on Vercel or another static hosting platform.
-
-### Deploy on Vercel
-
-1. Import your PixelCat fork into Vercel.
-2. Add `VITE_DISCORD_CLIENT_ID` as an environment variable.
-3. Deploy the project.
-4. Copy the final production URL.
-5. Register that exact URL as a Discord OAuth2 redirect.
-6. Add the production domain to Firebase authorized domains.
-7. Redeploy if environment variables or the domain changed.
-
-### Production build
+Build the production site with:
 
 ```bash
 npm run build
+```
+
+To preview the production build locally:
+
+```bash
 npm run preview
 ```
 
-## 📁 Project structure
+For Vercel or another static Vite host:
+
+1. Import your fork and use `npm run build` as the build command; Vite outputs the site to `dist`.
+2. Set `VITE_DISCORD_CLIENT_ID` in the hosting provider's environment variables.
+3. Deploy, then register the deployed site's exact origin in the Discord OAuth2 redirect URL list.
+4. Ensure the deployed domain can use your Firebase project, and review the Realtime Database and Firestore rules for the access your game needs.
+
+If you use a host that does not automatically serve a single-page app's `index.html` for client-side routes, add its SPA fallback/rewrite configuration.
+
+## 🗂️ Repository map
 
 ```text
-src/
-├── components/       # Lobby and game modal components
-├── pages/            # Lobby, room, drawing, review, and result screens
-├── store/            # Shared game state and Discord OAuth login
-├── assets/           # Local source assets
-└── firebase.js       # Firebase initialization and configuration
+public/assets/       # Game images, sounds, and music
+src/components/      # Room creation/join and lobby modals
+src/pages/           # Lobby, room, game, review, and results
+src/store/           # Shared game state and Discord OAuth flow
+src/firebase.js      # Firebase app, Realtime Database, and Firestore setup
 ```
 
-## 🔒 Public-release checklist
+The main routes are `/`, `/room/:id`, `/game/:id`, `/review/:id`, and `/result/:id`.
 
-- Replace every `#add your firebase details` placeholder with your own Firebase configuration.
-- Replace `YOUR_DISCORD_CLIENT_ID` with a public Discord application Client ID.
-- Never commit `.env`, `.env.local`, service-account JSON, Discord secrets, or private API keys.
-- Review Git history and rotate credentials that were ever exposed.
-- Configure Firebase authorization domains and secure database rules.
-- Register only the redirect URLs that belong to your website.
-- Keep server-side secrets and privileged operations outside this browser application.
-- Enable GitHub secret scanning for the public repository when available.
+## 🔐 Before making a fork public
+
+- Replace all Firebase placeholders and use Firebase projects you control.
+- Set up and test Realtime Database and Firestore security rules; client-side checks alone do not secure data.
+- Register only the Discord OAuth redirect origins you use.
+- Keep `.env.local`, Discord secrets, bot tokens, service-account keys, and private API credentials out of Git.
+- Review the full Git history for previously committed credentials and rotate anything exposed.
 
 ## 👨‍💻 Developer
 
-Built and maintained by **Ajsal**.
-
-Explore more projects and games at **[ajsal.vercel.app](https://ajsal.vercel.app)**.
+Made by **Ajsal**. See more of my work at **[ajsal.vercel.app](https://ajsal.vercel.app)**.
 
 ## 🤝 Contributing
 
-Fork the repository, create a branch, and submit a pull request.
+Fork the project, create a branch, and submit a pull request. Before opening one, run:
 
 ```bash
-git checkout -b feature/my-improvement
 npm run lint
 npm run build
 ```
 
 ## 📜 License
 
-PixelCat is licensed under the **MIT License**. See [`LICENSE`](LICENSE) for the full text.
-
-MIT permits anyone to use, copy, modify, merge, publish, distribute, sublicense, and sell copies of the software, provided the copyright notice and license permission remain included.
+PixelCat is provided under the **MIT License**. See [`LICENSE`](LICENSE) for the license terms.
