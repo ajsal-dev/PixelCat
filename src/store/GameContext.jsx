@@ -1,17 +1,9 @@
 import React, { createContext, useState, useContext, useEffect, useRef } from 'react';
-import { DiscordSDK } from '@discord/embedded-app-sdk';
 import { db, firestore } from '../firebase';
 import { ref, set, get, update, onValue, off, remove } from 'firebase/database';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 
 const GameContext = createContext();
-
-let discordSdk = null;
-try {
-  discordSdk = new DiscordSDK(import.meta.env.VITE_DISCORD_CLIENT_ID || '1234567890');
-} catch (error) {
-  console.error("Failed to initialize Discord SDK:", error);
-}
 
 export const GameProvider = ({ children }) => {
   const [user, setUser] = useState(() => {
@@ -19,7 +11,6 @@ export const GameProvider = ({ children }) => {
       const saved = localStorage.getItem('pixelCatUser');
       if (saved) {
         const parsed = JSON.parse(saved);
-        // Clear old mock users automatically
         if (parsed.id === '123' || (typeof parsed.id === 'string' && parsed.id.startsWith('user_'))) {
           localStorage.removeItem('pixelCatUser');
           return { name: 'PixelUser', stars: 0, id: '1', avatar: null };
@@ -53,7 +44,7 @@ export const GameProvider = ({ children }) => {
     const unsubscribe = onValue(offsetRef, (snap) => {
       setServerTimeOffset(snap.val() || 0);
     });
-    return () => off(offsetRef); // or unsubscribe() if it was standard onValue
+    return () => off(offsetRef);
   }, []);
 
   const getServerTime = () => Date.now() + serverTimeOffset;
@@ -91,9 +82,6 @@ export const GameProvider = ({ children }) => {
       musicRef.current.volume = musicVolume;
     }
   }, [musicVolume]);
-
-  // Remote Login Session ID
-  const [loginSessionId] = useState(() => Math.random().toString(36).substring(2, 15));
 
   const saveUserToFirebase = async (discordUser) => {
     try {
@@ -135,19 +123,10 @@ export const GameProvider = ({ children }) => {
       alert("Please configure VITE_DISCORD_CLIENT_ID in the .env file.");
       return;
     }
-    const redirectUri = encodeURIComponent('https://pixelcatgame.vercel.app');
-    
-    // Prefix the state so the callback knows if this is the external Discord Activity flow
-    const isDiscord = discordSdk && discordSdk.channelId;
-    const authState = isDiscord ? `ext_${loginSessionId}` : 'normal_login';
-    
-    const oauthUrl = `https://discord.com/api/oauth2/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=token&scope=identify&state=${authState}`;
 
-    if (isDiscord) {
-      discordSdk.commands.openExternalLink({ url: oauthUrl });
-    } else {
-      window.location.href = oauthUrl;
-    }
+    const redirectUri = encodeURIComponent(window.location.origin);
+    const oauthUrl = `https://discord.com/oauth2/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=token&scope=identify&state=normal_login`;
+    window.location.href = oauthUrl;
   };
 
   const logout = () => {
@@ -161,88 +140,26 @@ export const GameProvider = ({ children }) => {
     if (hash && hash.includes("access_token")) {
       const fragment = new URLSearchParams(hash.substring(1));
       const accessToken = fragment.get('access_token');
-      const stateParam = fragment.get('state');
 
       if (accessToken) {
         window.history.replaceState(null, null, window.location.pathname);
-
-        // If this is an external Discord Activity login, show the intercepting UI
-        if (stateParam && stateParam.startsWith('ext_')) {
-           document.body.innerHTML = "<div style='background:#1a1a2e;color:white;display:flex;justify-content:center;align-items:center;height:100vh;flex-direction:column;font-family:sans-serif;'><h1 id='auth-status'>Authenticating... Please wait.</h1></div>";
-        }
 
         fetch('https://discord.com/api/users/@me', {
           headers: { Authorization: `Bearer ${accessToken}` }
         })
           .then(res => res.json())
           .then(async data => {
-            const userData = await saveUserToFirebase(data);
-            
-            if (stateParam && stateParam.startsWith('ext_')) {
-              const sessionId = stateParam.replace('ext_', '');
-              if (firestore) {
-                try {
-                  await setDoc(doc(firestore, 'auth_sessions', sessionId), userData);
-                } catch (err) {
-                  console.error("Failed to sync auth session to Firebase:", err);
-                }
-              }
-              const statusEl = document.getElementById('auth-status');
-              if (statusEl) {
-                statusEl.innerHTML = "Login Successful!<br/><span style='font-size:18px;font-weight:normal;color:#ccc;'>You can safely close this tab and return to Discord.</span>";
-              }
-              setTimeout(() => window.close(), 1500);
-            } else {
-              // This was a normal website login, set the user and reload to clear state cleanly
-              setUser(userData);
-              localStorage.setItem('pixelCatUser', JSON.stringify(userData));
-              setDiscordAuthorized(true);
-              window.location.reload();
-            }
+            await saveUserToFirebase(data);
+            setDiscordAuthorized(true);
+            window.location.reload();
           })
           .catch(err => {
             console.error("Failed to fetch Discord user:", err);
-            if (stateParam && stateParam.startsWith('ext_')) {
-               document.body.innerHTML = "<div style='color:white;background:red;padding:20px;'>Authentication Failed. Please return to Discord.</div>";
-            }
           });
         return;
       }
     }
-
-    if (!localStorage.getItem('pixelCatUser')) {
-      const setupDiscordEmbedded = async () => {
-        if (!discordSdk) return;
-        try {
-          await discordSdk.ready();
-          document.body.classList.add('discord-activity');
-          // We are in Discord! Wait for the external browser login to complete
-          // We use Firestore instead of RTDB to ensure database rule compatibility
-          const checkSession = setInterval(async () => {
-             try {
-                if (!firestore) return;
-                const sessionDocRef = doc(firestore, 'auth_sessions', loginSessionId);
-                const snapshot = await getDoc(sessionDocRef);
-                if (snapshot.exists()) {
-                   const remoteUser = snapshot.data();
-                   if (remoteUser && remoteUser.id) {
-                      setUser(remoteUser);
-                      localStorage.setItem('pixelCatUser', JSON.stringify(remoteUser));
-                      setDiscordAuthorized(true);
-                      clearInterval(checkSession);
-                      // Clean up session
-                      await deleteDoc(sessionDocRef);
-                   }
-                }
-             } catch(e) {}
-          }, 3000);
-        } catch (e) {
-          console.log('Not running in Discord iframe or embedded setup failed.');
-        }
-      };
-      setupDiscordEmbedded();
-    }
-  }, [loginSessionId]);
+  }, []);
 
   const closeError = () => {
     setGlobalError('');
@@ -257,8 +174,7 @@ export const GameProvider = ({ children }) => {
       playClickSound, playSound, startMusic, stopMusic,
       room, setRoom,
       discordAuthorized, loginWithDiscordWeb, logout,
-      globalError, setGlobalError, getServerTime,
-      discordSdk
+      globalError, setGlobalError, getServerTime
     }}>
       {children}
       {globalError && (
