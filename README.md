@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <img src=/public/assets/logo.png alt="PixelCat logo" width="220" />
+  <img src=/public/assets/logobgremoved.png alt="PixelCat logo" width="220" />
 </p>
 
 ---
