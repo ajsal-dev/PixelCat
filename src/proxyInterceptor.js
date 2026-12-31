@@ -11,7 +11,7 @@ const isDiscordActivity = sessionStorage.getItem('isDiscordActivity') === 'true'
 if (isDiscordActivity) {
   console.log("Discord Activity detected! Initializing Firebase Proxy Interceptor...");
 
-  const DB_URL = 'https://pixelcat-ba8e8-default-rtdb.asia-southeast1.firebasedatabase.app';
+  const DB_URL = '#add UR url';
   const STORE_URL = 'https://firestore.googleapis.com';
 
   // Intercept Fetch API
