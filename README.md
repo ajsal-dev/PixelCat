@@ -106,7 +106,7 @@ Create a local environment file:
 VITE_DISCORD_CLIENT_ID=YOUR_DISCORD_CLIENT_ID
 ```
 
-The OAuth redirect currently uses `window.location.origin`, so the URL must exactly match an redirect URL registered with Discord and your hosting domain.
+The OAuth redirect currently uses `window.location.origin`, so the URL must exactly match a redirect URL registered with Discord and your hosting domain.
 
 For Vercel, add `VITE_DISCORD_CLIENT_ID` under **Project Settings → Environment Variables**, then redeploy.
 
