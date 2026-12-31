@@ -13,9 +13,9 @@
   ·
   <a href="#-quick-start"><strong>Run locally</strong></a>
   ·
-  <a href="#-firebase-setup"><strong>Connect Firebase</strong></a>
+  <a href="#2-configure-firebase"><strong>Connect Firebase</strong></a>
   ·
-  <a href="#-discord-login"><strong>Configure Discord</strong></a>
+  <a href="#3-configure-the-discord-login"><strong>Configure Discord</strong></a>
 </p>
 
 <p align="center">
