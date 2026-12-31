@@ -17,10 +17,12 @@
 </p>
 
 <p align="center">
-  <img src="https://pixelcatgame.vercel.app/assets/logo.png" alt="PixelCat logo" width="220" />
+  <img src=/assets/logo.png alt="PixelCat logo" width="220" />
 </p>
 
 ---
+
+> PixelCat's public server is officially closed so you can't play it from "pixelcatgame.vercel.app", Host your own and enjoy with friends
 
 ## 🎮 How it works
 
