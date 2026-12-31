@@ -134,7 +134,7 @@ const Lobby = () => {
             <img src={user.avatar} alt="avatar" className="player-avatar non-selectable-img" style={{ width: '40px', height: '40px' }} />
             <span className="user-name">{user.name}</span>
           </div>
-          <span class="user-stars">⭐ {user.stars} Stars</span>
+          <span className="user-stars">⭐ {user.stars} Stars</span>
           {discordAuthorized && (
             <button className="pixel-button" style={{ fontSize: '12px', padding: '5px', marginTop: '5px' }} onClick={() => { playClickSound(); logout(); }}>
               Logout
