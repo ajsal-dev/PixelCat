@@ -12,7 +12,7 @@ import { ref, get, set } from 'firebase/database';
 const Lobby = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, playClickSound, startMusic, discordAuthorized, loginWithDiscordWeb, logout, discordSdk } = useGame();
+  const { user, playClickSound, startMusic, discordAuthorized, loginWithDiscordWeb, logout } = useGame();
   const [showLeaderboard, setShowLeaderboard] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showInfo, setShowInfo] = useState(false);
@@ -24,13 +24,8 @@ const Lobby = () => {
   const [pendingJoinRoomId, setPendingJoinRoomId] = useState('');
 
   useEffect(() => {
-    const isDiscord = sessionStorage.getItem('isDiscordActivity') === 'true';
-    if (isDiscord) return;
-
-    // Try to start music immediately if they've returned from a game
     startMusic();
-    
-    // Also attach the interaction listener for the first time they land on the page
+
     const handleInteraction = () => startMusic();
     document.addEventListener('click', handleInteraction, { once: true });
     return () => document.removeEventListener('click', handleInteraction);
@@ -38,19 +33,15 @@ const Lobby = () => {
 
   useEffect(() => {
     if (location.state?.autoPlay && discordAuthorized) {
-       // Clear the state so it doesn't run again on reload
-       navigate('/', { replace: true, state: {} });
-       handlePlay();
+      navigate('/', { replace: true, state: {} });
+      handlePlay();
     }
   }, [location.state, discordAuthorized, navigate]);
-
-  const isDiscord = sessionStorage.getItem('isDiscordActivity') === 'true';
 
   const handlePlay = async () => {
     playClickSound();
 
     try {
-      // Check for an available room
       const roomsRef = ref(db, 'rooms');
       const snapshot = await get(roomsRef);
       if (snapshot.exists()) {
@@ -66,7 +57,6 @@ const Lobby = () => {
         }
       }
 
-      // No available room, create a public one
       const roomId = Math.random().toString(36).substring(2, 8).toUpperCase();
       await set(ref(db, `rooms/${roomId}/settings`), { isPrivate: false });
       navigate(`/room/${roomId}`);
@@ -136,53 +126,6 @@ const Lobby = () => {
     navigate(`/room/${roomId}`);
   };
 
-  if (isDiscord) {
-    const handleOpenWebsite = (e) => {
-      e.preventDefault();
-      playClickSound();
-      const targetUrl = 'https://pixelcat.thengakola.fun';
-      if (discordSdk && discordSdk.channelId) {
-        discordSdk.ready().then(() => {
-          discordSdk.commands.openExternalLink({ url: targetUrl });
-        });
-      } else {
-        window.open(targetUrl, '_blank');
-      }
-    };
-
-    return (
-      <div className="lobby-content bg-lobby" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', padding: '20px', textAlign: 'center', color: '#fff' }}>
-        <div className="pixel-modal" style={{ maxWidth: '450px', background: 'rgba(20, 20, 25, 0.95)', border: '4px solid #fff', borderRadius: '12px', padding: '25px', boxShadow: '0 0 20px rgba(0, 0, 0, 0.8)' }}>
-          <h2 className="pixel-modal-title" style={{ fontSize: '24px', color: '#ffcc00', textShadow: '2px 2px #000', marginBottom: '15px', textTransform: 'uppercase' }}>
-            Activity Under Development
-          </h2>
-          
-          <img src="/assets/underdevelopment.gif" alt="Under Construction" className="non-selectable-img" style={{ maxWidth: '180px', borderRadius: '8px', border: '3px solid #ffcc00', marginBottom: '20px', background: '#222', padding: '5px' }} />
-          
-          <p style={{ fontSize: '15px', color: '#ddd', lineHeight: '1.6', marginBottom: '25px' }}>
-            We're currently optimizing the real-time drawing mechanics for Discord Activities! Due to strict Content Security Policy (CSP) rules, multiplayer servers are still being fine-tuned inside the app.
-            <br /><br />
-            <strong>However, you can play the full, flawless, fully-featured multiplayer version of Pixel Cat right now in your default web browser!</strong>
-          </p>
-          
-          <button 
-            className="pixel-button" 
-            onClick={handleOpenWebsite}
-            style={{ 
-              fontSize: '18px', 
-              padding: '12px 24px', 
-              backgroundColor: '#33cc33', 
-              boxShadow: '0 4px #1b7a1b',
-              cursor: 'pointer'
-            }}
-          >
-            Play In Browser
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="lobby-content bg-lobby">
       <div className="top-bar">
@@ -191,7 +134,7 @@ const Lobby = () => {
             <img src={user.avatar} alt="avatar" className="player-avatar non-selectable-img" style={{ width: '40px', height: '40px' }} />
             <span className="user-name">{user.name}</span>
           </div>
-          <span className="user-stars">⭐ {user.stars} Stars</span>
+          <span class="user-stars">⭐ {user.stars} Stars</span>
           {discordAuthorized && (
             <button className="pixel-button" style={{ fontSize: '12px', padding: '5px', marginTop: '5px' }} onClick={() => { playClickSound(); logout(); }}>
               Logout
