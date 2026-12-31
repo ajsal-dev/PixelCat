@@ -5,13 +5,13 @@ import { initializeFirestore } from "firebase/firestore";
 // Your web app's Firebase configuration
 // PLEASE UPDATE THIS WITH YOUR ACTUAL FIREBASE CONFIG
 const firebaseConfig = {
-  apiKey: "AIzaSyCNJbK2Tk-F9rb0_SnmxjbF1bHGQEVadKY",
-  authDomain: "pixelcat-ba8e8.firebaseapp.com",
-  databaseURL: "https://pixelcat-ba8e8-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "pixelcat-ba8e8",
-  storageBucket: "pixelcat-ba8e8.firebasestorage.app",
-  messagingSenderId: "1044755622161",
-  appId: "1:1044755622161:web:5142e156e70f72b6ce44b0"
+  apiKey: "#add your firebase details",
+  authDomain: "#add your firebase details",
+  databaseURL: "#add your firebase details",
+  projectId: "#add your firebase details",
+  storageBucket: "#add your firebase details",
+  messagingSenderId: "#add your firebase details",
+  appId: "#add your firebase details"
 };
 
 let app;
